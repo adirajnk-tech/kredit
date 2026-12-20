@@ -1,6 +1,9 @@
 import { PGlite } from '@electric-sql/pglite';
+import { drizzle as drizzlePg } from 'drizzle-orm/node-postgres';
+import { migrate as migratePg } from 'drizzle-orm/node-postgres/migrator';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import pg from 'pg';
 import { buildApp } from '../../src/app.js';
 import type { AppConfig } from '../../src/config/env.js';
 import { loadConfig } from '../../src/config/env.js';
@@ -22,23 +25,65 @@ export const TEST_CONFIG: AppConfig = loadConfig({
 });
 
 /**
- * A full API on an in-memory Postgres (PGlite): real SQL, real migrations, no Docker needed.
+ * A fresh database for one test file.
+ * Default: in-memory Postgres (PGlite) - real SQL and migrations, no Docker needed.
+ * With TEST_DATABASE_URL set (CI does this), a throwaway database on a real Postgres server,
+ * which also exercises the production driver, row locks and connection pooling.
  */
+async function createTestDatabase(): Promise<{
+  db: Db;
+  ping: () => Promise<void>;
+  close: () => Promise<void>;
+}> {
+  const serverUrl = process.env.TEST_DATABASE_URL;
+  if (!serverUrl) {
+    const client = new PGlite();
+    await migrate(drizzle(client), { migrationsFolder: MIGRATIONS_FOLDER });
+    return {
+      db: drizzle(client, { schema }) as unknown as Db,
+      ping: async () => {
+        await client.query('select 1');
+      },
+      close: () => client.close(),
+    };
+  }
+  const name = `kredit_test_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+  const admin = new pg.Client({ connectionString: serverUrl });
+  await admin.connect();
+  await admin.query(`create database ${name}`);
+  await admin.end();
+  const url = new URL(serverUrl);
+  url.pathname = `/${name}`;
+  const pool = new pg.Pool({ connectionString: url.toString(), max: 5 });
+  await migratePg(drizzlePg(pool), { migrationsFolder: MIGRATIONS_FOLDER });
+  return {
+    db: drizzlePg(pool, { schema }) as unknown as Db,
+    ping: async () => {
+      await pool.query('select 1');
+    },
+    close: async () => {
+      await pool.end();
+      const cleanup = new pg.Client({ connectionString: serverUrl });
+      await cleanup.connect();
+      await cleanup.query(`drop database if exists ${name}`);
+      await cleanup.end();
+    },
+  };
+}
+
 export async function createTestApp(start = new Date('2026-12-21T04:30:00Z')) {
-  const client = new PGlite();
-  const db = drizzle(client, { schema }) as unknown as Db;
-  await migrate(drizzle(client), { migrationsFolder: MIGRATIONS_FOLDER });
+  const database = await createTestDatabase();
+  const { db } = database;
   await seedReferenceData(db);
 
   const clock = new FixedClock(start);
   const ctx = createContext(TEST_CONFIG, db, clock);
   const app = await buildApp({
     ctx,
-    ping: async () => {
-      await client.query('select 1');
-    },
+    ping: database.ping,
     corsOrigins: [],
     rateLimitPerMinute: 10_000,
+    authRateLimitPerMinute: 10_000,
     cronSecret: TEST_CONFIG.CRON_SECRET,
     exposeDocs: true,
   });
@@ -51,7 +96,7 @@ export async function createTestApp(start = new Date('2026-12-21T04:30:00Z')) {
     clock,
     async close() {
       await app.close();
-      await client.close();
+      await database.close();
     },
   };
 }
