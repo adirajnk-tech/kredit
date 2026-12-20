@@ -827,3 +827,52 @@ textarea {
     padding: 20px;
   }
 }
+
+/* Verification review */
+.review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.review-item {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.review-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.review-item img,
+.review-placeholder {
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.review-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.review-body .row-actions {
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .review-item {
+    grid-template-columns: 1fr;
+  }
+}

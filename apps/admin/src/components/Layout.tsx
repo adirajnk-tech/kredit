@@ -4,6 +4,7 @@ import type { Staff } from '../lib/api';
 const NAV: { path: string; label: string; icon: string; permission: string }[] = [
   { path: '', label: 'Dashboard', icon: '📊', permission: 'dashboard.read' },
   { path: 'users', label: 'People', icon: '👥', permission: 'users.read' },
+  { path: 'verifications', label: 'Verification', icon: '🪪', permission: 'verification.review' },
   { path: 'flags', label: 'Risk flags', icon: '🚩', permission: 'users.read' },
   { path: 'disputes', label: 'Disputes', icon: '⚖️', permission: 'disputes.read' },
   { path: 'tickets', label: 'Support & data requests', icon: '💬', permission: 'tickets.read' },

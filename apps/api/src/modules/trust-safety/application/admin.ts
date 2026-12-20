@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '../../../shared/domain/errors.js';
 import { newId } from '../../../shared/security/crypto.js';
 import type { StaffActor } from '../../staff/application/ports.js';
 import { requirePermission } from '../../staff/application/staff-auth.js';
+import { penalizeVouchers } from '../../verification/application/verification.js';
 import type { Dispute, FlagStatus } from './ports.js';
 import { userRisk } from './risk.js';
 
@@ -58,7 +59,10 @@ export async function setUserStatus(
   const now = ctx.clock.now();
   const user = await ctx.uow.run(async (repos) => {
     const updated = await repos.users.update(userId, { status: input.status }, now);
-    if (input.status === 'suspended') await repos.sessions.revokeAllForUser(userId, now);
+    if (input.status === 'suspended') {
+      await repos.sessions.revokeAllForUser(userId, now);
+      await penalizeVouchers(repos, userId, now);
+    }
     return updated;
   });
   await audit(ctx, admin, `user.${input.status}`, 'user', userId, { reason: input.reason });

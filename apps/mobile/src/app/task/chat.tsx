@@ -55,26 +55,45 @@ export default function Chat() {
           {(messages.data ?? []).map((m) => {
             const mine = m.senderId === me.user.id || m.senderId === 'me';
             return (
-              <View
-                key={m.id}
-                style={{
-                  alignSelf: mine ? 'flex-end' : 'flex-start',
-                  maxWidth: '80%',
-                  backgroundColor: mine ? color.brand : color.card,
-                  borderRadius: radius.lg,
-                  borderBottomRightRadius: mine ? 4 : radius.lg,
-                  borderBottomLeftRadius: mine ? radius.lg : 4,
-                  paddingHorizontal: space.md,
-                  paddingVertical: space.sm,
-                }}
-              >
-                <Text style={{ color: mine ? color.white : color.ink }}>{m.body}</Text>
-                <Text
-                  variant="caption"
-                  style={{ color: mine ? '#CFE7DD' : color.inkMuted, marginTop: 2 }}
+              <View key={m.id} style={{ gap: 4 }}>
+                <View
+                  style={{
+                    alignSelf: mine ? 'flex-end' : 'flex-start',
+                    maxWidth: '80%',
+                    backgroundColor: mine ? color.brand : color.card,
+                    borderRadius: radius.lg,
+                    borderBottomRightRadius: mine ? 4 : radius.lg,
+                    borderBottomLeftRadius: mine ? radius.lg : 4,
+                    paddingHorizontal: space.md,
+                    paddingVertical: space.sm,
+                  }}
                 >
-                  {relative(m.createdAt)}
-                </Text>
+                  <Text style={{ color: mine ? color.white : color.ink }}>{m.body}</Text>
+                  <Text
+                    variant="caption"
+                    style={{ color: mine ? '#CFE7DD' : color.inkMuted, marginTop: 2 }}
+                  >
+                    {relative(m.createdAt)}
+                  </Text>
+                </View>
+                {m.warning ? (
+                  <View
+                    accessibilityRole="alert"
+                    style={{
+                      alignSelf: mine ? 'flex-end' : 'flex-start',
+                      maxWidth: '90%',
+                      backgroundColor: mine ? color.infoSoft : color.dangerSoft,
+                      borderRadius: radius.md,
+                      padding: space.sm,
+                    }}
+                  >
+                    <Text variant="small" tone={mine ? 'soft' : 'danger'}>
+                      {mine
+                        ? 'KREDIT showed the other person a safety tip with this message.'
+                        : `⚠️ ${m.warning}`}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             );
           })}

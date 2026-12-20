@@ -29,6 +29,11 @@ export interface Me {
   home: GeoPoint | null;
   roles: Role[];
   status: 'active' | 'suspended' | 'deleted';
+  birthYear?: number | null;
+  /** The person confirmed they are 18 or older (required to post or take jobs). */
+  adultConfirmed?: boolean;
+  emergencyContactName?: string | null;
+  hasEmergencyContact?: boolean;
   createdAt: string;
 }
 
@@ -45,7 +50,7 @@ export interface WorkerProfile {
 }
 
 export interface Consent {
-  purpose: 'terms' | 'privacy' | 'contacts' | 'location';
+  purpose: 'terms' | 'privacy' | 'contacts' | 'location' | 'whatsapp';
   granted: boolean;
   version: string;
 }
@@ -202,6 +207,8 @@ export interface Message {
   taskId: string;
   senderId: string;
   body: string;
+  /** Shown to the reader when the message looks like a scam (advance fee, OTP request). */
+  warning?: string | null;
   createdAt: string;
 }
 
@@ -270,6 +277,7 @@ export interface PublicWorkerCard {
     firstJobAt: string | null;
   };
   shareUrl: string;
+  verification?: { level: number; badges: VerificationBadge[] };
   recentRatings: Pick<Rating, 'id' | 'stars' | 'tags' | 'comment' | 'direction' | 'createdAt'>[];
 }
 
@@ -342,4 +350,64 @@ export interface Problem {
   code: string;
   detail?: string;
   details?: { rule?: string; issues?: unknown[] };
+}
+
+export type VerificationBadge =
+  'phone' | 'selfie' | 'id_seen' | 'police' | 'vouched' | 'host_verified';
+
+export interface VerificationCheck {
+  id: string;
+  kind: 'selfie' | 'id_seen' | 'police' | 'host_property';
+  status: 'pending' | 'approved' | 'rejected';
+  reference: string | null;
+  /** Why it was sent back, when rejected. */
+  note: string | null;
+  submittedAt: string;
+  reviewedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface VerificationState {
+  level: number;
+  badges: VerificationBadge[];
+  checks: VerificationCheck[];
+  vouches: { received: number; needed: number };
+  /** null once verified; otherwise how many more jobs before a check is needed. */
+  jobsLeftBeforeCheck: number | null;
+}
+
+export type TicketKind =
+  | 'help'
+  | 'grievance'
+  | 'safety'
+  | 'data_access'
+  | 'data_correction'
+  | 'data_erasure'
+  | 'consent_withdrawal';
+
+export interface SupportTicket {
+  id: string;
+  reference: string;
+  kind: TicketKind;
+  subject: string;
+  status: 'open' | 'waiting_on_user' | 'resolved';
+  dueAt: string;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface SupportTicketDetail extends SupportTicket {
+  messages: { id: string; fromKredit: boolean; body: string; createdAt: string }[];
+}
+
+export interface EmergencyContact {
+  name: string | null;
+  phone: string | null;
+}
+
+export interface SosResult {
+  reference: string;
+  emergencyNumbers: readonly { label: string; number: string }[];
+  emergencyContact: EmergencyContact | null;
+  shareMessage: string;
 }

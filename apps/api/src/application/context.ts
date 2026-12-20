@@ -21,10 +21,11 @@ export interface AppContext {
   tokens: AccessTokenService;
   notifier: Notifier;
   storage: FileStorage;
-  /** Admin portal: token service, column encryption and session policy. */
+  /** Encrypts sensitive columns (2FA secrets, emergency contacts) with a key outside the database. */
+  cipher: FieldCipher;
+  /** Admin portal: token service and session policy. */
   staff: {
     tokens: StaffTokenService;
-    cipher: FieldCipher;
     sessionTtlSeconds: number;
     portalUrl: string;
   };

@@ -4,6 +4,7 @@ import { UnauthenticatedError } from '../../../shared/domain/errors.js';
 import { safeEqual } from '../../../shared/security/crypto.js';
 import { expireOffers } from '../../jobs/application/tasks.js';
 import { detectCollusion, detectVolumeAnomalies } from '../../trust-safety/application/risk.js';
+import { sweepInactiveAccounts } from '../../users/application/privacy.js';
 
 /** Liveness and readiness probes for the host platform. */
 export const healthRoutes =
@@ -53,6 +54,17 @@ export const internalRoutes =
       '/jobs/detect-collusion',
       { schema: { tags: ['system'], summary: 'Nightly collusion ring detection', hide: true } },
       async () => detectCollusion(ctx),
+    );
+    app.post(
+      '/jobs/sweep-inactive-accounts',
+      {
+        schema: {
+          tags: ['system'],
+          summary: 'Warn, then erase long-inactive accounts',
+          hide: true,
+        },
+      },
+      async () => sweepInactiveAccounts(ctx),
     );
     app.post(
       '/jobs/detect-volume-anomalies',

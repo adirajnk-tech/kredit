@@ -32,6 +32,10 @@ import {
   DrizzleUserRepository,
   DrizzleWorkerProfileRepository,
 } from '../../modules/users/infrastructure/drizzle-users.js';
+import {
+  DrizzleVerificationRepository,
+  DrizzleVouchRepository,
+} from '../../modules/verification/infrastructure/drizzle-verification.js';
 import type { Db } from './client.js';
 
 export function createRepositories(db: Db): Repositories {
@@ -61,6 +65,8 @@ export function createRepositories(db: Db): Repositories {
     staffSessions: new DrizzleStaffSessionRepository(db),
     opsQueries: new DrizzleOpsQueries(db),
     tickets: new DrizzleTicketRepository(db),
+    verifications: new DrizzleVerificationRepository(db),
+    vouches: new DrizzleVouchRepository(db),
   };
 }
 

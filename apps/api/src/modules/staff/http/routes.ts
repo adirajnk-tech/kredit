@@ -24,6 +24,12 @@ import {
 } from '../../trust-safety/application/admin.js';
 import { resolveDispute } from '../../trust-safety/application/disputes.js';
 import {
+  badgesForUser,
+  listVerificationQueue,
+  recordInPersonCheck,
+  reviewVerification,
+} from '../../verification/application/verification.js';
+import {
   getAuditLog,
   getDashboard,
   getUserDetail,
@@ -187,6 +193,66 @@ export const staffRoutes =
           },
         },
         async (request) => unmaskUserField(ctx, staffOf(request), request.params.id, request.body),
+      );
+      secure.get(
+        '/verifications',
+        { schema: { tags: ['admin'], summary: 'Checks waiting for review', security } },
+        async (request) => ({ items: await listVerificationQueue(ctx, staffOf(request)) }),
+      );
+      secure.post(
+        '/verifications/:id/review',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Approve or reject a selfie or police check',
+            security,
+            params: idParams,
+            body: z.object({ approve: z.boolean(), note: z.string().trim().max(500).optional() }),
+          },
+        },
+        async (request) =>
+          reviewVerification(ctx, staffOf(request), request.params.id, request.body),
+      );
+      secure.get(
+        '/users/:id/verifications',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Verification level and checks',
+            security,
+            params: idParams,
+          },
+        },
+        async (request) => {
+          requirePermission(staffOf(request), 'users.read');
+          const now = ctx.clock.now();
+          const [summary, checks] = await Promise.all([
+            badgesForUser(ctx.repos, request.params.id, now),
+            ctx.repos.verifications.listForUser(request.params.id),
+          ]);
+          return { ...summary, checks };
+        },
+      );
+      secure.post(
+        '/users/:id/verifications',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Record an ID or property seen in person (no ID numbers stored)',
+            security,
+            params: idParams,
+            body: z.object({
+              kind: z.enum(['id_seen', 'host_property']),
+              note: z.string().trim().min(5).max(300),
+            }),
+          },
+        },
+        async (request, reply) =>
+          reply
+            .status(201)
+            .send(
+              await recordInPersonCheck(ctx, staffOf(request), request.params.id, request.body),
+            ),
       );
       secure.get(
         '/users/:id/risk',

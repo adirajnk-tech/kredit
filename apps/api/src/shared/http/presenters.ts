@@ -18,6 +18,10 @@ export const presentMe = (user: User) => ({
       : null,
   roles: user.roles,
   status: user.status,
+  birthYear: user.birthYear,
+  adultConfirmed: user.adultDeclaredAt !== null,
+  emergencyContactName: user.emergencyContactName,
+  hasEmergencyContact: user.emergencyContactEnc !== null,
   createdAt: user.createdAt,
 });
 

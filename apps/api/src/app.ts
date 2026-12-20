@@ -24,10 +24,11 @@ import { healthRoutes, internalRoutes } from './modules/system/http/routes.js';
 import { disputeRoutes } from './modules/trust-safety/http/routes.js';
 import { uploadRoutes } from './modules/uploads/http/routes.js';
 import { userRoutes } from './modules/users/http/routes.js';
+import { verificationRoutes } from './modules/verification/http/routes.js';
 import { authPlugin } from './shared/http/auth.js';
 import { registerErrorHandler } from './shared/http/error-handler.js';
 
-export const API_VERSION = '0.3.0';
+export const API_VERSION = '0.4.0';
 
 export interface AppOptions {
   ctx: AppContext;
@@ -103,6 +104,7 @@ export async function buildApp(options: AppOptions) {
       await v1.register(uploadRoutes(ctx));
       await v1.register(publicRoutes(ctx));
       await v1.register(supportRoutes(ctx));
+      await v1.register(verificationRoutes(ctx));
     },
     { prefix: '/v1' },
   );

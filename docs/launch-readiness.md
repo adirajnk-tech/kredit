@@ -70,7 +70,11 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 | ✅ | No Aadhaar; contacts stored only as keyed hashes; consent ledger; deletion endpoint |
 | ✅ | Token rotation with reuse detection; rate limits; security headers; secrets never in git |
 | ✅ | Location trail deleted with the account |
-| ⬜ | Privacy policy and terms in plain English and Hindi, linked from sign-up |
+| ✅ | Short privacy notice in English, Hindi, Konkani and Marathi at sign-up; data download; one-tap consent withdrawal; inactive-account erasure |
+| ✅ | Emergency contact stored encrypted; SOS button in jobs and on Me |
+| ✅ | Worker verification levels (selfie, ID seen in person, police certificate, vouches); no ID numbers stored |
+| ✅ | Scam warnings in chat for advance-fee and OTP requests |
+| ⬜ | Full privacy policy and terms reviewed by a lawyer and published on the website |
 | ⬜ | Grievance contact published (DPDP Rules 2025) |
 | ⬜ | Dependency and secret scanning turned on in GitHub (free for public repos) |
 
@@ -80,7 +84,7 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 |---|---|
 | ✅ | Karma called a reputation score, never a credit score ([ADR 0005](adr/0005-karma-is-reputation-not-credit.md)) |
 | ✅ | KREDIT never holds customer money ([ADR 0004](adr/0004-pilot-payments-upi-reference.md)) |
-| ⬜ | Sign-up limited to 18+ |
+| ✅ | Sign-up limited to 18+ (birth year plus confirmation, enforced by the server) |
 | 🔑 | Company registration before any fee or gateway |
 
 ## Operations and support

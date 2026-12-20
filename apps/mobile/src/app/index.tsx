@@ -14,6 +14,9 @@ export default function Index() {
     );
   }
   if (status === 'signedOut' || !me) return <Redirect href="/welcome" />;
-  if (!me.user.displayName) return <Redirect href="/onboarding" />;
+  // Accounts from before the 18+ check finish it once in onboarding.
+  if (!me.user.displayName || me.user.adultConfirmed === false) {
+    return <Redirect href="/onboarding" />;
+  }
   return <Redirect href="/home" />;
 }

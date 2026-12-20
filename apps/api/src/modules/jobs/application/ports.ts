@@ -47,6 +47,8 @@ export interface TaskRepository {
   findByIdForUpdate(id: string): Promise<Task | null>;
   update(id: string, patch: TaskPatch, now: Date): Promise<Task>;
   list(query: TaskListQuery): Promise<Task[]>;
+  /** How many jobs this worker has ever been assigned (any status except cancelled before start). */
+  countAssignedTo(workerId: string): Promise<number>;
 }
 
 export type OfferStatus =
@@ -86,6 +88,8 @@ export interface TaskMessage {
   taskId: string;
   senderId: string;
   body: string;
+  /** Safety warning shown with the message, or null. */
+  warning: string | null;
   createdAt: Date;
 }
 

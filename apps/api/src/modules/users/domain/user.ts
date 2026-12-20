@@ -18,6 +18,12 @@ export interface User {
   roles: Role[];
   status: UserStatus;
   karmaFrozen: boolean;
+  birthYear: number | null;
+  adultDeclaredAt: Date | null;
+  lastActiveAt: Date | null;
+  inactivityWarnedAt: Date | null;
+  emergencyContactName: string | null;
+  emergencyContactEnc: string | null;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -40,6 +46,23 @@ export interface WorkerProfile {
 
 export const hasRole = (user: User, role: Role) => user.roles.includes(role);
 
+/** KREDIT is for adults only, so no child's personal data is ever processed (DPDP Act s.9). */
+export const MIN_AGE = 18;
+
+export function assertAdult(user: User): void {
+  if (!user.adultDeclaredAt) {
+    throw new BusinessRuleError(
+      'age_confirmation_required',
+      'Please confirm you are 18 or older in your profile first',
+    );
+  }
+}
+
+/** Year-only check; the person also confirms they are 18+, which covers the birthday year. */
+export function isOldEnough(birthYear: number, now: Date): boolean {
+  return now.getUTCFullYear() - birthYear >= MIN_AGE;
+}
+
 export function assertActive(user: User): void {
   if (user.status !== 'active') {
     throw new BusinessRuleError('account_inactive', 'This account is not active');
@@ -52,5 +75,5 @@ export function normalizeUpiVpa(raw: string): string | null {
   return /^[a-z0-9._-]{2,256}@[a-z][a-z0-9.-]{1,63}$/.test(vpa) ? vpa : null;
 }
 
-export const CONSENT_PURPOSES = ['terms', 'privacy', 'contacts', 'location'] as const;
+export const CONSENT_PURPOSES = ['terms', 'privacy', 'contacts', 'location', 'whatsapp'] as const;
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];

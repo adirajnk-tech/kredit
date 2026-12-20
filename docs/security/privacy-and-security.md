@@ -14,8 +14,13 @@ This is engineering documentation, not legal advice. Have a lawyer review the pr
 | Contacts | Trust links | `contact_hashes` | Only keyed hashes; consent required; deleted on withdrawal |
 | Device fingerprint | Fraud prevention | `devices.fingerprint_hash` | SHA-256 hashed |
 | Ratings, jobs, payments, Karma | Core service | respective tables | Visible only to parties, admins, or in aggregate on public cards |
+| Birth year and 18+ confirmation | Age gate (minors may not use KREDIT) | `users.birth_year`, `users.adult_declared_at` | Year only, never the date; never shown to others |
+| Emergency contact | SOS | `users.emergency_contact_name`, `users.emergency_contact_enc` | Number encrypted with AES-256-GCM (`DATA_ENCRYPTION_KEY`); returned only to the owner |
+| Verification photos | Selfie and police checks | `verifications.evidence_url` (file in storage) | Seen only by staff with `verification.review`; no ID numbers accepted (server rejects Aadhaar, PAN and voter ID patterns) |
+| Vouches | Community trust | `vouches` | Shown as a count and a badge |
+| SOS location | Safety response | `location_pings` (source `sos`) and a safety request | Staff only; deleted with the account |
 
-**Not collected:** Aadhaar or any government ID number, bank account numbers, card data, precise background location.
+**Not collected:** Aadhaar or any government ID number (staff record only that an ID was *seen*), bank account numbers, card data, precise background location.
 
 ## DPDP alignment
 
@@ -24,8 +29,13 @@ This is engineering documentation, not legal advice. Have a lawyer review the pr
 | Consent with purpose | `POST /v1/me/consents` records purpose, version, grant or withdrawal as new rows |
 | Purpose limitation | Contacts used only for trust links; device hashes only for fraud checks |
 | Data minimisation | See "not collected" above |
+| Notice before consent | Short notice in English, Hindi, Konkani and Marathi on the sign-up screen (`apps/mobile/src/lib/privacy-notice.ts`), full text in Me → Privacy and data |
+| Children | Sign-up needs a birth year and an 18+ confirmation; posting or taking jobs is refused without it (`age_confirmation_required`, `under_18`) |
+| Right to access | `GET /v1/me/export` returns a JSON copy of everything held; "Download my data" in the app |
+| Right to correction and grievance | Support requests (`/v1/support/tickets`) with kinds `data_correction`, `data_erasure`, `consent_withdrawal`, `grievance`; due dates (30 days, 7 for withdrawals) tracked in the admin portal |
 | Right to erasure | `DELETE /v1/me` erases personal data immediately |
-| Withdrawal as easy as consent | Same endpoint with `granted: false`; contacts are deleted at once |
+| Storage limitation | Accounts unused for 3 years get a notice, then are erased 30 days later unless the person returns (`/internal/jobs/sweep-inactive-accounts`, daily) |
+| Withdrawal as easy as consent | Same endpoint with `granted: false`; one tap in Privacy and data; contacts are deleted at once |
 | Data location | Database in Supabase Mumbai region |
 | Breach readiness | Audit log, structured logs, secrets outside the repository; write the breach-notification procedure before launch |
 
@@ -65,5 +75,6 @@ This is engineering documentation, not legal advice. Have a lawyer review the pr
 ## Known gaps (tracked in the roadmap)
 
 - Access tokens keep their roles until expiry (up to 15 minutes) after a role is removed.
-- No moderation of chat text yet.
+- Chat is checked for scam language (advance fees, OTP requests) and the reader sees a warning; there is no general content moderation yet.
+- Verification photos sit in the same storage bucket as task photos; move them to a private bucket with short-lived signed read URLs before scale.
 - Rate limits are per instance (in memory); a shared store is needed when running more than one instance.

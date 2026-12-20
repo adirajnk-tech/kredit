@@ -95,6 +95,8 @@ export const taskMessages = pgTable(
       .notNull()
       .references(() => users.id),
     body: text('body').notNull(),
+    /** A safety warning shown with the message (scam language, links, payment requests). */
+    warning: text('warning'),
     createdAt: tstz('created_at').notNull().defaultNow(),
   },
   (t) => [index('task_messages_task_idx').on(t.taskId, t.createdAt)],

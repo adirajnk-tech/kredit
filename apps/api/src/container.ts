@@ -58,9 +58,9 @@ export function createContext(
       config.JWT_ISSUER,
       config.ACCESS_TOKEN_TTL_SECONDS,
     ),
+    cipher: new FieldCipher(dataEncryptionKey(config)),
     staff: {
       tokens: new JwtStaffTokenService(config.JWT_SECRET, config.JWT_ISSUER),
-      cipher: new FieldCipher(dataEncryptionKey(config)),
       sessionTtlSeconds: config.STAFF_SESSION_HOURS * 3600,
       portalUrl: config.ADMIN_PORTAL_URL,
     },

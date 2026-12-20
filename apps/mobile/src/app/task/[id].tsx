@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { api, errorMessage, isDemo, type TaskDetail } from '@/api';
 import { DemoApi } from '@/api/demo/demo-api';
+import { SosButton } from '@/components/SosButton';
 import { Stepper } from '@/components/Stepper';
 import { STATUS_LABEL } from '@/components/TaskCard';
 import { WorkerSuggestion, workerNames } from '@/components/WorkerSuggestion';
@@ -713,6 +714,11 @@ export default function TaskScreen() {
         </Card>
       ) : null}
       <Actions detail={d} reload={detail.reload} />
+      {t.status === 'assigned' || t.status === 'in_progress' ? (
+        <View style={{ marginTop: space.md }}>
+          <SosButton taskId={t.id} />
+        </View>
+      ) : null}
     </Screen>
   );
 }

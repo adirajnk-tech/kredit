@@ -49,6 +49,14 @@ export class DrizzleTaskRepository implements TaskRepository {
     return toTask(row!);
   }
 
+  async countAssignedTo(workerId: string) {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(tasks)
+      .where(eq(tasks.assignedWorkerId, workerId));
+    return Number(row?.n ?? 0);
+  }
+
   async list(query: TaskListQuery) {
     const owner =
       query.as === 'customer'

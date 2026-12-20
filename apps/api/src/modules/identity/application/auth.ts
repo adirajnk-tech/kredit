@@ -95,6 +95,12 @@ async function issueTokens(
   userAgent: string | null,
 ) {
   const access = await ctx.tokens.issue({ userId: user.id, roles: user.roles });
+  // Activity resets the one-year inactivity clock (and any pending erasure notice).
+  await repos.users.update(
+    user.id,
+    { lastActiveAt: ctx.clock.now(), inactivityWarnedAt: null },
+    ctx.clock.now(),
+  );
   const refreshToken = randomToken();
   const refreshTokenExpiresAt = new Date(
     ctx.clock.now().getTime() + ctx.settings.refreshTokenTtlDays * DAY_MS,

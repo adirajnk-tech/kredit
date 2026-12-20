@@ -84,7 +84,7 @@ export interface LocationPing {
   lng: number;
   accuracyM: number | null;
   mocked: boolean;
-  source: 'availability' | 'task_start' | 'task_complete' | 'event_check_in' | 'manual';
+  source: 'availability' | 'task_start' | 'task_complete' | 'event_check_in' | 'manual' | 'sos';
   recordedAt: Date;
 }
 

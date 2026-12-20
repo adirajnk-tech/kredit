@@ -21,7 +21,7 @@ export interface FileStorage {
 
 export const UPLOAD_POLICY = {
   contentTypes: ['image/jpeg', 'image/png', 'image/webp'] as const,
-  purposes: ['task_photo', 'profile_photo'] as const,
+  purposes: ['task_photo', 'profile_photo', 'verification'] as const,
 };
 
 export type UploadPurpose = (typeof UPLOAD_POLICY.purposes)[number];
