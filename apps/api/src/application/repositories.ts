@@ -31,6 +31,10 @@ import type {
   UserRepository,
   WorkerProfileRepository,
 } from '../modules/users/application/ports.js';
+import type {
+  VerificationRepository,
+  VouchRepository,
+} from '../modules/verification/application/ports.js';
 
 /**
  * Every persistence port, bundled so a use case can run several of them in one transaction.
@@ -62,6 +66,8 @@ export interface Repositories {
   staffSessions: StaffSessionRepository;
   opsQueries: OpsQueries;
   tickets: TicketRepository;
+  verifications: VerificationRepository;
+  vouches: VouchRepository;
 }
 
 /** Runs `work` inside one database transaction. Everything commits or nothing does. */

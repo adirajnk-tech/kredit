@@ -34,6 +34,16 @@ export const users = pgTable(
     status: text('status').notNull().default('active'),
     /** Set by an admin while a Karma review is open. Frozen workers are hidden from matching. */
     karmaFrozen: boolean('karma_frozen').notNull().default(false),
+    /** Year of birth only (never the full date): enough to keep KREDIT 18+ (DPDP: no children's data). */
+    birthYear: integer('birth_year'),
+    /** When the person confirmed they are 18 or older. Required before hiring or working. */
+    adultDeclaredAt: tstz('adult_declared_at'),
+    /** Last sign-in or token refresh. Accounts idle for a year are erased (DPDP Rules 2025). */
+    lastActiveAt: tstz('last_active_at'),
+    inactivityWarnedAt: tstz('inactivity_warned_at'),
+    /** Someone to alert from the SOS button. The number is encrypted (DATA_ENCRYPTION_KEY). */
+    emergencyContactName: text('emergency_contact_name'),
+    emergencyContactEnc: text('emergency_contact_enc'),
     deletedAt: tstz('deleted_at'),
     ...timestamps,
   },

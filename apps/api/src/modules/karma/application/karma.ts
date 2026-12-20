@@ -4,6 +4,7 @@ import { DAY_MS } from '../../../shared/domain/clock.js';
 import { NotFoundError } from '../../../shared/domain/errors.js';
 import { newId } from '../../../shared/security/crypto.js';
 import { raiseSignals } from '../../trust-safety/application/risk.js';
+import { badgesForUser } from '../../verification/application/verification.js';
 import { bandFor, computeJobKarma, scoreFromLedger, windowStart } from '../domain/karma-engine.js';
 import { KARMA_POLICY } from '../domain/karma-policy.js';
 import type { KarmaSource } from './ports.js';
@@ -170,10 +171,11 @@ export async function getPublicWorkerCard(ctx: AppContext, userId: string) {
   if (user?.status !== 'active' || !user.roles.includes('worker')) {
     throw new NotFoundError('Worker', userId);
   }
-  const [summary, passport, worker] = await Promise.all([
+  const [summary, passport, worker, verification] = await Promise.all([
     getKarmaSummary(ctx, userId),
     getWorkPassport(ctx, userId),
     ctx.repos.workerProfiles.findByUserId(userId),
+    badgesForUser(ctx.repos, userId, ctx.clock.now()),
   ]);
   return {
     userId,
@@ -184,6 +186,7 @@ export async function getPublicWorkerCard(ctx: AppContext, userId: string) {
     skills: worker?.skills ?? [],
     memberSince: user.createdAt,
     karma: { score: summary.score, band: summary.band, underReview: summary.frozen },
+    verification,
     passport: {
       lifetimePaidJobs: passport.lifetimePaidJobs,
       paidJobsLast7d: passport.paidJobsLast7d,

@@ -116,7 +116,7 @@ export const locationPings = pgTable(
     index('location_pings_user_time_idx').on(t.userId, t.recordedAt),
     check(
       'location_pings_source_ck',
-      sql`${t.source} in ('availability','task_start','task_complete','event_check_in','manual')`,
+      sql`${t.source} in ('availability','task_start','task_complete','event_check_in','manual','sos')`,
     ),
   ],
 );

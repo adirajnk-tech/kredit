@@ -26,6 +26,12 @@ export type UserPatch = Partial<
     | 'email'
     | 'phoneE164'
     | 'phoneHash'
+    | 'birthYear'
+    | 'adultDeclaredAt'
+    | 'lastActiveAt'
+    | 'inactivityWarnedAt'
+    | 'emergencyContactName'
+    | 'emergencyContactEnc'
   >
 >;
 
@@ -38,6 +44,8 @@ export interface UserRepository {
   addRole(id: string, role: Role, now: Date): Promise<User>;
   /** Removes personal data and marks the account deleted. Ledger rows keep the pseudonymous id. */
   anonymize(id: string, now: Date): Promise<void>;
+  /** Active accounts last seen before `before`, for the inactivity erasure job. */
+  listInactive(before: Date, warned: boolean, limit: number): Promise<User[]>;
 }
 
 export type WorkerProfilePatch = Partial<Omit<WorkerProfile, 'userId' | 'createdAt' | 'updatedAt'>>;

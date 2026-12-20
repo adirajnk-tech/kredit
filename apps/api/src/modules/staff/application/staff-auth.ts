@@ -85,7 +85,7 @@ export async function createInvite(
     email,
     role: input.role,
     tokenHash: sha256Hex(token),
-    totpSecretEnc: ctx.staff.cipher.encrypt(newTotpSecret()),
+    totpSecretEnc: ctx.cipher.encrypt(newTotpSecret()),
     invitedBy: inviter?.staffId ?? null,
     expiresAt,
     createdAt: now,
@@ -117,7 +117,7 @@ async function openInvite(ctx: AppContext, token: string) {
 /** What the invite page shows: who it is for, and the 2FA secret to add to an authenticator app. */
 export async function getInvite(ctx: AppContext, token: string) {
   const invite = await openInvite(ctx, token);
-  const secret = ctx.staff.cipher.decrypt(invite.totpSecretEnc);
+  const secret = ctx.cipher.decrypt(invite.totpSecretEnc);
   return {
     email: invite.email,
     role: invite.role,
@@ -135,7 +135,7 @@ export async function acceptInvite(
   const invite = await openInvite(ctx, input.token);
   const problem = passwordProblem(input.password, invite.email);
   if (problem) throw new ValidationError(problem, { field: 'password' });
-  const secret = ctx.staff.cipher.decrypt(invite.totpSecretEnc);
+  const secret = ctx.cipher.decrypt(invite.totpSecretEnc);
   const now = ctx.clock.now();
   const counter = verifyTotp(secret, input.totpCode.trim(), now, null);
   if (counter === null) {
@@ -229,7 +229,7 @@ export async function staffLogin(
   const passwordOk = await verifyPassword(input.password, account.passwordHash);
   const counter = passwordOk
     ? verifyTotp(
-        ctx.staff.cipher.decrypt(account.totpSecretEnc),
+        ctx.cipher.decrypt(account.totpSecretEnc),
         input.totpCode.trim(),
         now,
         account.totpLastCounter,

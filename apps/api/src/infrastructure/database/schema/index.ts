@@ -10,3 +10,4 @@ export * from './staff.js';
 export * from './support.js';
 export * from './trust-safety.js';
 export * from './users.js';
+export * from './verification.js';

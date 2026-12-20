@@ -22,6 +22,13 @@
       "when": 1797776727857,
       "tag": "0002_admin_portal_support",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797777939634,
+      "tag": "0003_privacy_verification_safety",
+      "breakpoints": true
     }
   ]
 }

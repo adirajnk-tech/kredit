@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '../../../infrastructure/database/client.js';
 import {
   consents,
@@ -6,6 +6,8 @@ import {
   devices,
   locationPings,
   users,
+  verifications,
+  vouches,
   workerProfiles,
 } from '../../../infrastructure/database/schema/index.js';
 import type { Role } from '../../../shared/domain/types.js';
@@ -89,6 +91,9 @@ export class DrizzleUserRepository implements UserRepository {
         area: null,
         homeLat: null,
         homeLng: null,
+        birthYear: null,
+        emergencyContactName: null,
+        emergencyContactEnc: null,
         status: 'deleted',
         deletedAt: now,
         updatedAt: now,
@@ -96,6 +101,24 @@ export class DrizzleUserRepository implements UserRepository {
       .where(eq(users.id, id));
     // Location trails are personal data with no value to anyone else's history.
     await this.db.delete(locationPings).where(eq(locationPings.userId, id));
+    // Verification photos and vouches are personal; the badges go with the account.
+    await this.db.delete(verifications).where(eq(verifications.userId, id));
+    await this.db.delete(vouches).where(or(eq(vouches.voucherId, id), eq(vouches.workerId, id)));
+  }
+
+  async listInactive(before: Date, warned: boolean, limit: number) {
+    const rows = await this.db
+      .select()
+      .from(users)
+      .where(
+        and(
+          ne(users.status, 'deleted'),
+          lt(sql`coalesce(${users.lastActiveAt}, ${users.createdAt})`, before),
+          warned ? isNotNull(users.inactivityWarnedAt) : isNull(users.inactivityWarnedAt),
+        ),
+      )
+      .limit(limit);
+    return rows.map(toUser);
   }
 }
 

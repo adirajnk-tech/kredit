@@ -25,6 +25,17 @@ import {
 } from '../application/tasks.js';
 import { TASK_STATUSES } from '../domain/task.js';
 
+/**
+ * Job-code guesses are limited per task (and caller IP), not per IP alone: many people in India
+ * share one carrier IP, so a plain per-IP limit would block honest workers on other jobs.
+ */
+const perTaskCodeLimit = {
+  max: 10,
+  timeWindow: '1 minute',
+  keyGenerator: (request: { ip: string; params: unknown }) =>
+    `${request.ip}:${(request.params as { id?: string }).id ?? ''}`,
+};
+
 export const jobRoutes =
   (ctx: AppContext): FastifyPluginAsyncZod =>
   async (app) => {
@@ -151,7 +162,7 @@ export const jobRoutes =
     app.post(
       '/tasks/:id/start',
       {
-        config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+        config: { rateLimit: perTaskCodeLimit },
         schema: {
           tags,
           summary: 'Worker starts the job with the customer start code',
@@ -169,7 +180,7 @@ export const jobRoutes =
     app.post(
       '/tasks/:id/complete',
       {
-        config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+        config: { rateLimit: perTaskCodeLimit },
         schema: {
           tags,
           summary: 'Worker finishes the job with the customer finish code',

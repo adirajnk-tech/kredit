@@ -147,13 +147,28 @@ export function client(t: TestApp, token?: string) {
   };
 }
 
-export async function signInAs(t: TestApp, phone: string, fingerprint = `device-${phone}`) {
+/**
+ * Signs in with a dev token. By default the person also confirms they are 18+ (needed to post
+ * or take jobs); pass `{ adult: false }` to test the age gate itself.
+ */
+export async function signInAs(
+  t: TestApp,
+  phone: string,
+  fingerprint = `device-${phone}`,
+  opts: { adult?: boolean } = {},
+) {
   const res = await client(t).post('/v1/auth/sign-in', {
     idToken: `dev:${phone}`,
     device: { fingerprint, platform: 'android' },
   });
   if (res.status !== 200) throw new Error(`sign-in failed: ${JSON.stringify(res.body)}`);
-  return { ...res.body, http: client(t, res.body.accessToken) } as {
+  const http = client(t, res.body.accessToken);
+  if (opts.adult !== false) {
+    const adult = await http.patch('/v1/me', { birthYear: 1994, confirmAdult: true });
+    if (adult.status !== 200)
+      throw new Error(`age confirmation failed: ${JSON.stringify(adult.body)}`);
+  }
+  return { ...res.body, http } as {
     accessToken: string;
     refreshToken: string;
     user: { id: string };

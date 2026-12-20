@@ -11,7 +11,13 @@ import type { Language } from '../../../shared/domain/types.js';
 import { newId } from '../../../shared/security/crypto.js';
 import { phoneHash } from '../../identity/application/auth.js';
 import { recordLocation } from '../../trust-safety/application/risk.js';
-import { type ConsentPurpose, normalizeUpiVpa, type User } from '../domain/user.js';
+import {
+  assertAdult,
+  type ConsentPurpose,
+  isOldEnough,
+  normalizeUpiVpa,
+  type User,
+} from '../domain/user.js';
 
 export async function getMe(ctx: AppContext, actor: Actor) {
   const user = await requireUser(ctx, actor.userId);
@@ -34,10 +40,27 @@ export interface ProfileUpdate {
   language?: Language;
   area?: string | null;
   home?: { lat: number; lng: number } | null;
+  /** Year of birth, with `confirmAdult: true` (the person states they are 18 or older). */
+  birthYear?: number;
+  confirmAdult?: boolean;
 }
 
 export async function updateProfile(ctx: AppContext, actor: Actor, input: ProfileUpdate) {
-  await requireUser(ctx, actor.userId);
+  const user = await requireUser(ctx, actor.userId);
+  const now = ctx.clock.now();
+  let age: { birthYear?: number; adultDeclaredAt?: Date } = {};
+  if (input.birthYear !== undefined || input.confirmAdult !== undefined) {
+    const birthYear = input.birthYear ?? user.birthYear;
+    if (!birthYear || !input.confirmAdult) {
+      throw new ValidationError('Give your year of birth and confirm you are 18 or older', {
+        field: 'birthYear',
+      });
+    }
+    if (!isOldEnough(birthYear, now)) {
+      throw new BusinessRuleError('under_18', 'KREDIT is only for people aged 18 and older');
+    }
+    age = { birthYear, adultDeclaredAt: user.adultDeclaredAt ?? now };
+  }
   return ctx.repos.users.update(
     actor.userId,
     {
@@ -48,8 +71,9 @@ export async function updateProfile(ctx: AppContext, actor: Actor, input: Profil
       ...(input.home !== undefined
         ? { homeLat: input.home?.lat ?? null, homeLng: input.home?.lng ?? null }
         : {}),
+      ...age,
     },
-    ctx.clock.now(),
+    now,
   );
 }
 
@@ -74,6 +98,7 @@ export async function upsertWorkerProfile(
   if (!user.displayName) {
     throw new BusinessRuleError('profile_incomplete', 'Add your name before setting up work');
   }
+  assertAdult(user);
   if (input.skills && !(await ctx.repos.categories.existAll(input.skills))) {
     throw new ValidationError('One or more skills are not valid categories', { field: 'skills' });
   }
@@ -220,10 +245,13 @@ export async function syncContacts(ctx: AppContext, actor: Actor, input: { phone
  */
 export async function deleteAccount(ctx: AppContext, actor: Actor) {
   const now = ctx.clock.now();
-  await ctx.uow.run(async (repos) => {
-    await repos.contacts.deleteAll(actor.userId);
-    await repos.workerProfiles.deleteForUser(actor.userId);
-    await repos.sessions.revokeAllForUser(actor.userId, now);
-    await repos.users.anonymize(actor.userId, now);
-  });
+  await ctx.uow.run((repos) => eraseUser(repos, actor.userId, now));
+}
+
+/** Erases personal data for one user. Shared by self-deletion and the inactivity sweep. */
+export async function eraseUser(repos: Repositories, userId: string, now: Date) {
+  await repos.contacts.deleteAll(userId);
+  await repos.workerProfiles.deleteForUser(userId);
+  await repos.sessions.revokeAllForUser(userId, now);
+  await repos.users.anonymize(userId, now);
 }

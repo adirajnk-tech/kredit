@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { deriveJobCode } from '../../src/modules/jobs/domain/job-codes.js';
 import { createInvite } from '../../src/modules/staff/application/staff-auth.js';
 import { totp } from '../../src/modules/staff/domain/totp.js';
@@ -11,9 +12,11 @@ export const nextUtr = () => String(++utrCounter);
 export async function makeWorker(
   t: TestApp,
   phone: string,
-  opts: { fingerprint?: string; upi?: string } = {},
+  opts: { fingerprint?: string; upi?: string; verified?: boolean } = {},
 ) {
   const w = await signInAs(t, phone, opts.fingerprint);
+  // Most scenarios run many jobs, so workers start with an approved selfie unless asked not to.
+  if (opts.verified !== false) await approveSelfie(t, w.user.id);
   await w.http.patch('/v1/me', { displayName: `Worker ${phone.slice(-4)}` });
   await w.http.put('/v1/me/worker-profile', {
     skills: ['plumber', 'electrician'],
@@ -23,6 +26,23 @@ export async function makeWorker(
   });
   await w.http.put('/v1/me/availability', { isAvailable: true });
   return w;
+}
+
+/** Writes an approved selfie check straight to the database (test shortcut for staff review). */
+export async function approveSelfie(t: TestApp, userId: string) {
+  const now = t.clock.now();
+  await t.ctx.repos.verifications.create({
+    id: randomUUID(),
+    userId,
+    kind: 'selfie',
+    status: 'approved',
+    evidenceUrl: null,
+    reference: null,
+    note: 'test',
+    reviewedAt: now,
+    expiresAt: null,
+    createdAt: now,
+  });
 }
 
 export async function makeCustomer(t: TestApp, phone: string, fingerprint?: string) {

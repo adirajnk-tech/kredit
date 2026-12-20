@@ -16,7 +16,8 @@ import { notifyAfterCommit } from '../../notifications/application/notify.js';
 import { raiseSignals, recordLocation } from '../../trust-safety/application/risk.js';
 import { startFarFromTask } from '../../trust-safety/domain/risk-rules.js';
 import { assertOwnedUrls } from '../../uploads/application/uploads.js';
-import { assertActive } from '../../users/domain/user.js';
+import { assertActive, assertAdult } from '../../users/domain/user.js';
+import { assertCanTakeJob, badgesForUsers } from '../../verification/application/verification.js';
 import { deriveJobCode, type JobCodePurpose, verifyJobCode } from '../domain/job-codes.js';
 import {
   assertTransition,
@@ -64,6 +65,7 @@ export async function postTask(ctx: AppContext, actor: Actor, input: PostTaskInp
   const user = await ctx.repos.users.findById(actor.userId);
   if (!user) throw new NotFoundError('User', actor.userId);
   assertActive(user);
+  assertAdult(user);
   if (!(await ctx.repos.categories.existAll([input.categorySlug]))) {
     throw new ValidationError('Unknown category', { field: 'categorySlug' });
   }
@@ -154,8 +156,17 @@ export async function suggestWorkers(ctx: AppContext, actor: Actor, taskId: stri
     limit: 50,
   });
   const ranked = rankCandidates(candidates.filter((c) => !alreadyOffered.has(c.workerId)));
-  const profiles = await Promise.all(ranked.map((c) => ctx.repos.users.findById(c.workerId)));
+  const [profiles, verification] = await Promise.all([
+    Promise.all(ranked.map((c) => ctx.repos.users.findById(c.workerId))),
+    badgesForUsers(
+      ctx.repos,
+      ranked.map((c) => c.workerId),
+      now,
+    ),
+  ]);
   return ranked.map((c, i) => ({
+    verificationLevel: verification.get(c.workerId)?.level ?? 0,
+    badges: verification.get(c.workerId)?.badges ?? [],
     workerId: c.workerId,
     displayName: profiles[i]?.displayName ?? null,
     photoUrl: profiles[i]?.photoUrl ?? null,
@@ -294,6 +305,8 @@ export async function respondToOffer(
     }
     const worker = await repos.users.findById(actor.userId);
     if (worker?.status !== 'active') throw new ForbiddenError('Account is not active');
+    assertAdult(worker);
+    await assertCanTakeJob(repos, worker.id, now);
     await repos.offers.setStatus(offer.id, 'accepted', now);
     await repos.offers.closeOthers(task.id, offer.id, 'superseded', now);
     const assigned = await repos.tasks.update(

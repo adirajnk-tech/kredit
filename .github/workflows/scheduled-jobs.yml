@@ -6,7 +6,7 @@ name: Scheduled jobs
 on:
   schedule:
     - cron: "*/10 * * * *" # expire stale offers
-    - cron: "30 20 * * *" # 02:00 IST: fraud sweeps (collusion rings, volume spikes)
+    - cron: "30 20 * * *" # 02:00 IST: fraud sweeps and inactive-account clean-up
   workflow_dispatch:
 
 permissions: {}
@@ -36,4 +36,5 @@ jobs:
           if [ "$SCHEDULE" = "30 20 * * *" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             call detect-collusion
             call detect-volume-anomalies
+            call sweep-inactive-accounts
           fi

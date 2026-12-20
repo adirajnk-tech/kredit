@@ -8,6 +8,8 @@ import {
   geoPointSchema,
   languageSchema,
 } from '../../../shared/http/schemas.js';
+import { triggerSos } from '../../trust-safety/application/safety.js';
+import { exportMyData, setEmergencyContact } from '../application/privacy.js';
 import {
   deleteAccount,
   getMe,
@@ -53,10 +55,67 @@ export const userRoutes =
             language: languageSchema.optional(),
             area: z.string().trim().max(120).nullable().optional(),
             home: geoPointSchema.nullable().optional(),
+            birthYear: z.number().int().min(1900).max(2100).optional(),
+            confirmAdult: z.literal(true).optional(),
           }),
         },
       },
       async (request) => presentMe(await updateProfile(ctx, actorOf(request), request.body)),
+    );
+
+    app.get(
+      '/me/export',
+      {
+        schema: {
+          tags: ['me'],
+          summary: 'Download a copy of all my data (right to access)',
+          security,
+        },
+      },
+      async (request, reply) => {
+        reply.header('content-disposition', 'attachment; filename="kredit-my-data.json"');
+        return exportMyData(ctx, actorOf(request));
+      },
+    );
+
+    app.put(
+      '/me/emergency-contact',
+      {
+        schema: {
+          tags: ['me'],
+          summary: 'Set or clear my emergency contact (stored encrypted)',
+          security,
+          body: z.object({
+            contact: z
+              .object({
+                name: z.string().trim().min(2).max(60),
+                phone: z.string().trim().min(10).max(16),
+              })
+              .nullable(),
+          }),
+        },
+      },
+      async (request) => setEmergencyContact(ctx, actorOf(request), request.body.contact),
+    );
+
+    app.post(
+      '/me/sos',
+      {
+        config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+        schema: {
+          tags: ['me'],
+          summary: 'SOS: alert the KREDIT safety team and get emergency numbers',
+          security,
+          body: z.object({
+            lat: z.number().min(-90).max(90),
+            lng: z.number().min(-180).max(180),
+            accuracyM: z.number().min(0).max(100000).nullable().optional(),
+            taskId: z.uuid().nullable().optional(),
+          }),
+        },
+      },
+      async (request, reply) =>
+        reply.status(201).send(await triggerSos(ctx, actorOf(request), request.body)),
     );
 
     app.delete(
