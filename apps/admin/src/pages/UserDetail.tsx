@@ -11,9 +11,16 @@ import {
   severityTone,
   statusTone,
 } from '../components/ui';
-import { api, type UserDetail as Data, type Staff } from '../lib/api';
+import { api, type UserDetail as Data, type Staff, type VerificationSummary } from '../lib/api';
 import { date, dateTime, humanize, rupees } from '../lib/format';
 import { useLoad } from '../lib/use-load';
+
+const CHECK_LABELS: Record<string, string> = {
+  id_seen: 'ID seen in person',
+  host_property: 'Host property visited',
+  host_verified: 'Verified host',
+};
+const checkLabel = (k: string) => CHECK_LABELS[k] ?? humanize(k);
 
 type Action =
   | 'unmask-phone'
@@ -23,10 +30,16 @@ type Action =
   | 'unfreeze'
   | 'suspend'
   | 'reactivate'
-  | 'karma';
+  | 'karma'
+  | 'id_seen'
+  | 'host_property';
 
 export function UserDetail({ id, staff }: { id: string; staff: Staff }) {
   const { data, error, loading, reload } = useLoad(() => api.get<Data>(`/users/${id}`), id);
+  const verification = useLoad(
+    () => api.get<VerificationSummary>(`/users/${id}/verifications`),
+    `v-${id}`,
+  );
   const [action, setAction] = useState<Action | null>(null);
   const [revealed, setRevealed] = useState<Record<string, string | null>>({});
   const [points, setPoints] = useState(0);
@@ -192,6 +205,44 @@ export function UserDetail({ id, staff }: { id: string; staff: Staff }) {
           </Card>
         ) : null}
 
+        <Card title="Verification">
+          {verification.data ? (
+            <>
+              <p>
+                <strong>Level {verification.data.level}</strong>{' '}
+                {verification.data.badges.map((b) => (
+                  <Badge key={b} tone="good">
+                    {checkLabel(b)}
+                  </Badge>
+                ))}
+              </p>
+              <ul className="list">
+                {verification.data.checks.map((c) => (
+                  <li key={c.id}>
+                    {checkLabel(c.kind)} <Badge tone={statusTone(c.status)}>{c.status}</Badge>{' '}
+                    <span className="muted small">
+                      {date(c.createdAt)}
+                      {c.expiresAt ? ` · valid until ${date(c.expiresAt)}` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <Loading />
+          )}
+          {can('verification.review') ? (
+            <div className="actions">
+              <Button variant="secondary" onClick={() => setAction('id_seen')}>
+                Saw ID in person
+              </Button>
+              <Button variant="secondary" onClick={() => setAction('host_property')}>
+                Visited host property
+              </Button>
+            </div>
+          ) : null}
+        </Card>
+
         <Card title="Consents">
           {data.consents.length ? (
             <ul className="list">
@@ -325,6 +376,19 @@ export function UserDetail({ id, staff }: { id: string; staff: Staff }) {
               reason,
             });
             await done(action === 'suspend' ? 'Account suspended' : 'Account reactivated')();
+          }}
+          onClose={() => setAction(null)}
+        />
+      ) : null}
+      {action === 'id_seen' || action === 'host_property' ? (
+        <ReasonDialog
+          title={action === 'id_seen' ? 'Record ID seen in person' : 'Record host property visit'}
+          description="Write where and when you checked. Never write the Aadhaar, PAN or voter ID number: the server refuses it."
+          confirmLabel="Save check"
+          onConfirm={async (reason) => {
+            await api.post(`/users/${id}/verifications`, { kind: action, note: reason });
+            await verification.reload();
+            setNote('Check recorded');
           }}
           onClose={() => setAction(null)}
         />

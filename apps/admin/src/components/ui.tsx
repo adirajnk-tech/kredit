@@ -250,4 +250,7 @@ export const statusTone = (s: string): Tone =>
     open: 'warn',
     resolved: 'good',
     waiting_on_user: 'info',
+    pending: 'warn',
+    approved: 'good',
+    rejected: 'bad',
   })[s] as Tone) ?? 'neutral';

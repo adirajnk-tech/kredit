@@ -12,6 +12,8 @@ const RULE_HELP: Record<string, string> = {
   collusion_ring: 'A small group keeps hiring each other to farm Karma.',
   repeat_pair: 'The same two people keep paying each other.',
   shared_device: 'Two accounts used the same phone.',
+  scam_language:
+    'Asked for an advance fee, deposit or OTP in chat. The other person saw a warning.',
   volume_spike: 'Many more paid jobs in a day than this person usually does.',
 };
 

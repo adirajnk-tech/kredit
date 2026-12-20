@@ -20,6 +20,7 @@ import { Team } from './pages/Team';
 import { TicketDetail, Tickets } from './pages/Tickets';
 import { UserDetail } from './pages/UserDetail';
 import { Users } from './pages/Users';
+import { Verifications } from './pages/Verifications';
 
 export function App() {
   const route = useRoute();
@@ -55,6 +56,8 @@ export function App() {
         return <Dashboard />;
       case 'users':
         return id ? <UserDetail id={id} staff={staff} /> : <Users />;
+      case 'verifications':
+        return <Verifications staff={staff} />;
       case 'flags':
         return <Flags staff={staff} />;
       case 'disputes':

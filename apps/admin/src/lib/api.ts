@@ -211,3 +211,26 @@ export interface AuditRow {
   details: Record<string, unknown>;
   createdAt: string;
 }
+
+export interface VerificationItem {
+  id: string;
+  userId: string;
+  kind: 'selfie' | 'police' | 'id_seen' | 'host_property';
+  status: 'pending' | 'approved' | 'rejected';
+  reference: string | null;
+  evidenceUrl: string | null;
+  submittedAt: string;
+}
+
+export interface VerificationSummary {
+  level: number;
+  badges: string[];
+  checks: {
+    id: string;
+    kind: string;
+    status: string;
+    note: string | null;
+    createdAt: string;
+    expiresAt: string | null;
+  }[];
+}
