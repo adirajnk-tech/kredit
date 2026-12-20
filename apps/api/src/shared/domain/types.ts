@@ -1,6 +1,7 @@
 /** Shared vocabulary used by several modules. */
 
-export const ROLES = ['customer', 'worker', 'leader', 'admin'] as const;
+/** App roles. Admin rights are not an app role; they belong to separate admin portal accounts. */
+export const ROLES = ['customer', 'worker', 'leader'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const LANGUAGES = ['en', 'hi', 'kok', 'mr'] as const;

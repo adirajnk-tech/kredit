@@ -1,7 +1,7 @@
-import { eq, sql } from 'drizzle-orm';
-import { users } from '../../src/infrastructure/database/schema/index.js';
 import { deriveJobCode } from '../../src/modules/jobs/domain/job-codes.js';
-import { signInAs, TEST_CONFIG, type TestApp } from './test-app.js';
+import { createInvite } from '../../src/modules/staff/application/staff-auth.js';
+import { totp } from '../../src/modules/staff/domain/totp.js';
+import { client, signInAs, TEST_CONFIG, type TestApp } from './test-app.js';
 
 export const PANAJI = { lat: 15.4909, lng: 73.8278 };
 
@@ -29,16 +29,6 @@ export async function makeCustomer(t: TestApp, phone: string, fingerprint?: stri
   const c = await signInAs(t, phone, fingerprint);
   await c.http.patch('/v1/me', { displayName: `Customer ${phone.slice(-4)}` });
   return c;
-}
-
-export async function makeAdmin(t: TestApp, phone: string) {
-  const a = await signInAs(t, phone);
-  await t.db
-    .update(users)
-    .set({ roles: sql`ARRAY['customer','admin']::text[]` })
-    .where(eq(users.id, a.user.id));
-  // Sign in again so the access token carries the admin role.
-  return signInAs(t, phone);
 }
 
 type Party = Awaited<ReturnType<typeof signInAs>>;
@@ -95,4 +85,61 @@ export async function runPaidRatedJob(
   const rated = await customer.http.post(`/v1/tasks/${taskId}/ratings`, { stars });
   if (rated.status !== 201) throw new Error(JSON.stringify(rated.body));
   return taskId;
+}
+
+/**
+ * Creates an admin portal member the way production does: the first owner through the
+ * command-line invite, everyone else invited by an owner through the portal.
+ */
+export async function makeStaff(
+  t: TestApp,
+  email: string,
+  role: 'owner' | 'ops' | 'support' | 'viewer' = 'owner',
+  inviter?: StaffSession,
+): Promise<StaffSession> {
+  let token: string;
+  if (inviter) {
+    const res = await inviter.http.post('/admin/v1/team/invites', { email, role });
+    if (res.status !== 201) throw new Error(JSON.stringify(res.body));
+    token = String(res.body.url).split('/invite/')[1]!;
+  } else {
+    token = (await createInvite(t.ctx, null, { email, role: 'owner' })).token;
+  }
+  const invite = await client(t).get(`/admin/v1/invites/${token}`);
+  if (invite.status !== 200) throw new Error(JSON.stringify(invite.body));
+  const secret = invite.body.totpSecret as string;
+  const accepted = await client(t).post(`/admin/v1/invites/${token}/accept`, {
+    name: `Staff ${email.split('@')[0]}`,
+    password: STAFF_PASSWORD,
+    totpCode: totp(secret, t.clock.now()),
+  });
+  if (accepted.status !== 200) throw new Error(JSON.stringify(accepted.body));
+  return {
+    id: accepted.body.staff.id as string,
+    email,
+    secret,
+    token: accepted.body.token as string,
+    http: client(t, accepted.body.token),
+  };
+}
+
+export const STAFF_PASSWORD = 'monsoon tea at panjim market';
+export interface StaffSession {
+  id: string;
+  email: string;
+  secret: string;
+  token: string;
+  http: ReturnType<typeof client>;
+}
+
+/** Signs a staff member in again (sessions last 8 hours, and tests move the clock by days). */
+export async function reloginStaff(t: TestApp, member: StaffSession): Promise<StaffSession> {
+  t.clock.advance(31_000); // a fresh authenticator step, since codes cannot be reused
+  const res = await client(t).post('/admin/v1/auth/login', {
+    email: member.email,
+    password: STAFF_PASSWORD,
+    totpCode: totp(member.secret, t.clock.now()),
+  });
+  if (res.status !== 200) throw new Error(JSON.stringify(res.body));
+  return { ...member, token: res.body.token, http: client(t, res.body.token) };
 }

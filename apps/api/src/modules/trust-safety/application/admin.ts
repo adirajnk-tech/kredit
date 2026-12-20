@@ -1,13 +1,14 @@
-import type { Actor, AppContext } from '../../../application/context.js';
+import type { AppContext } from '../../../application/context.js';
 import { ConflictError, NotFoundError } from '../../../shared/domain/errors.js';
-import type { Role } from '../../../shared/domain/types.js';
 import { newId } from '../../../shared/security/crypto.js';
+import type { StaffActor } from '../../staff/application/ports.js';
+import { requirePermission } from '../../staff/application/staff-auth.js';
 import type { Dispute, FlagStatus } from './ports.js';
 import { userRisk } from './risk.js';
 
 async function audit(
   ctx: AppContext,
-  admin: Actor,
+  admin: StaffActor,
   action: string,
   targetType: string,
   targetId: string,
@@ -15,7 +16,8 @@ async function audit(
 ) {
   await ctx.repos.audit.record({
     id: newId(),
-    actorId: admin.userId,
+    actorId: null,
+    staffId: admin.staffId,
     action,
     targetType,
     targetId,
@@ -32,10 +34,11 @@ async function requireTarget(ctx: AppContext, userId: string) {
 
 export async function setKarmaFrozen(
   ctx: AppContext,
-  admin: Actor,
+  admin: StaffActor,
   userId: string,
   input: { frozen: boolean; reason: string },
 ) {
+  requirePermission(admin, 'users.moderate');
   await requireTarget(ctx, userId);
   const user = await ctx.repos.users.update(userId, { karmaFrozen: input.frozen }, ctx.clock.now());
   await audit(ctx, admin, input.frozen ? 'karma.freeze' : 'karma.unfreeze', 'user', userId, {
@@ -46,10 +49,11 @@ export async function setKarmaFrozen(
 
 export async function setUserStatus(
   ctx: AppContext,
-  admin: Actor,
+  admin: StaffActor,
   userId: string,
   input: { status: 'active' | 'suspended'; reason: string },
 ) {
+  requirePermission(admin, 'users.moderate');
   await requireTarget(ctx, userId);
   const now = ctx.clock.now();
   const user = await ctx.uow.run(async (repos) => {
@@ -61,19 +65,34 @@ export async function setUserStatus(
   return user;
 }
 
-export async function grantRole(ctx: AppContext, admin: Actor, userId: string, role: Role) {
-  await requireTarget(ctx, userId);
-  const user = await ctx.repos.users.addRole(userId, role, ctx.clock.now());
-  await audit(ctx, admin, 'user.grant_role', 'user', userId, { role });
+/** App roles staff may hand out. Admin rights are never an app role: they live in the admin portal. */
+export async function setLeaderRole(
+  ctx: AppContext,
+  admin: StaffActor,
+  userId: string,
+  leader: boolean,
+) {
+  requirePermission(admin, 'users.grant_leader');
+  const target = await requireTarget(ctx, userId);
+  const now = ctx.clock.now();
+  const user = leader
+    ? await ctx.repos.users.addRole(userId, 'leader', now)
+    : await ctx.repos.users.update(
+        userId,
+        { roles: target.roles.filter((r) => r !== 'leader') },
+        now,
+      );
+  await audit(ctx, admin, leader ? 'user.grant_leader' : 'user.revoke_leader', 'user', userId, {});
   return user;
 }
 
 export async function adjustKarma(
   ctx: AppContext,
-  admin: Actor,
+  admin: StaffActor,
   userId: string,
   input: { points: number; reason: string },
 ) {
+  requirePermission(admin, 'karma.adjust');
   await requireTarget(ctx, userId);
   const now = ctx.clock.now();
   const id = newId();
@@ -83,7 +102,7 @@ export async function adjustKarma(
     source: 'admin_adjustment',
     sourceId: null,
     points: input.points,
-    weights: { adminId: admin.userId },
+    weights: { staffId: admin.staffId },
     reason: input.reason,
     createdAt: now,
   });
@@ -99,14 +118,15 @@ export const listFlags = (ctx: AppContext, status: FlagStatus, limit = 50) =>
 
 export async function reviewFlag(
   ctx: AppContext,
-  admin: Actor,
+  admin: StaffActor,
   flagId: string,
   status: Exclude<FlagStatus, 'open'>,
 ) {
+  requirePermission(admin, 'flags.review');
   const flag = await ctx.repos.flags.findById(flagId);
   if (!flag) throw new NotFoundError('Flag', flagId);
   if (flag.status !== 'open') throw new ConflictError('This flag was already reviewed');
-  const reviewed = await ctx.repos.flags.review(flagId, status, admin.userId, ctx.clock.now());
+  const reviewed = await ctx.repos.flags.review(flagId, status, admin.staffId, ctx.clock.now());
   await audit(ctx, admin, `flag.${status}`, 'flag', flagId, {
     rule: flag.rule,
     userId: flag.userId,

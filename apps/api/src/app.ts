@@ -18,14 +18,16 @@ import { jobRoutes } from './modules/jobs/http/routes.js';
 import { karmaRoutes, publicRoutes } from './modules/karma/http/routes.js';
 import { paymentRoutes } from './modules/payments/http/routes.js';
 import { ratingRoutes } from './modules/ratings/http/routes.js';
+import { staffRoutes } from './modules/staff/http/routes.js';
+import { supportRoutes } from './modules/support/http/routes.js';
 import { healthRoutes, internalRoutes } from './modules/system/http/routes.js';
-import { adminRoutes, disputeRoutes } from './modules/trust-safety/http/routes.js';
+import { disputeRoutes } from './modules/trust-safety/http/routes.js';
 import { uploadRoutes } from './modules/uploads/http/routes.js';
 import { userRoutes } from './modules/users/http/routes.js';
 import { authPlugin } from './shared/http/auth.js';
 import { registerErrorHandler } from './shared/http/error-handler.js';
 
-export const API_VERSION = '0.2.0';
+export const API_VERSION = '0.3.0';
 
 export interface AppOptions {
   ctx: AppContext;
@@ -67,7 +69,15 @@ export async function buildApp(options: AppOptions) {
         },
         servers: [{ url: '/' }],
         components: {
-          securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+          securitySchemes: {
+            bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+            staffAuth: {
+              type: 'http',
+              scheme: 'bearer',
+              bearerFormat: 'JWT',
+              description: 'Admin portal session token from /admin/v1/auth/login',
+            },
+          },
         },
       },
       transform: jsonSchemaTransform,
@@ -92,10 +102,11 @@ export async function buildApp(options: AppOptions) {
       await v1.register(eventRoutes(ctx));
       await v1.register(uploadRoutes(ctx));
       await v1.register(publicRoutes(ctx));
-      await v1.register(adminRoutes(ctx), { prefix: '/admin' });
+      await v1.register(supportRoutes(ctx));
     },
     { prefix: '/v1' },
   );
+  await app.register(staffRoutes(ctx, options.authRateLimitPerMinute), { prefix: '/admin/v1' });
   await app.register(internalRoutes(ctx, options.cronSecret), { prefix: '/internal' });
 
   return app;

@@ -4,10 +4,11 @@ import { locationPings } from '../../src/infrastructure/database/schema/index.js
 import { checkInCode } from '../../src/modules/events/domain/event.js';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../src/shared/domain/clock.js';
 import {
-  makeAdmin,
   makeCustomer,
+  makeStaff,
   makeWorker,
   PANAJI,
+  reloginStaff,
   runPaidRatedJob,
 } from '../support/scenario.js';
 import { client, createTestApp, signInAs, TEST_CONFIG, type TestApp } from '../support/test-app.js';
@@ -31,10 +32,10 @@ async function postTask(
 
 describe('fraud and risk engine', () => {
   let t: TestApp;
-  let admin: Awaited<ReturnType<typeof makeAdmin>>;
+  let admin: Awaited<ReturnType<typeof makeStaff>>;
   beforeAll(async () => {
     t = await createTestApp(new Date('2026-11-01T04:30:00Z'));
-    admin = await makeAdmin(t, '+919833300099');
+    admin = await makeStaff(t, 'owner099@kredit.test');
   });
   afterAll(() => t.close());
 
@@ -52,18 +53,18 @@ describe('fraud and risk engine', () => {
       worker.user.id,
     );
 
-    const risk = await admin.http.get(`/v1/admin/users/${worker.user.id}/risk`);
+    const risk = await admin.http.get(`/admin/v1/users/${worker.user.id}/risk`);
     expect(risk.body).toMatchObject({ tier: 'hold', karmaFrozen: true });
     expect(risk.body.flags[0]).toMatchObject({ rule: 'impossible_travel', severity: 'high' });
 
-    await admin.http.post(`/v1/admin/flags/${risk.body.flags[0].id}/review`, {
+    await admin.http.post(`/admin/v1/flags/${risk.body.flags[0].id}/review`, {
       status: 'dismissed',
     });
-    await admin.http.post(`/v1/admin/users/${worker.user.id}/karma-freeze`, {
+    await admin.http.post(`/admin/v1/users/${worker.user.id}/karma-freeze`, {
       frozen: false,
       reason: 'GPS glitch',
     });
-    const after = await admin.http.get(`/v1/admin/users/${worker.user.id}/risk`);
+    const after = await admin.http.get(`/admin/v1/users/${worker.user.id}/risk`);
     expect(after.body).toMatchObject({ tier: 'clear', karmaFrozen: false });
   });
 
@@ -109,7 +110,7 @@ describe('fraud and risk engine', () => {
     });
     await worker.http.post(`/v1/tasks/${task.body.id}/payment/confirm`, { received: true });
 
-    const risk = await admin.http.get(`/v1/admin/users/${worker.user.id}/risk`);
+    const risk = await admin.http.get(`/admin/v1/users/${worker.user.id}/risk`);
     expect(risk.body.flags.map((f: { rule: string }) => f.rule).sort()).toEqual([
       'job_too_fast',
       'start_far_from_task',
@@ -138,8 +139,9 @@ describe('fraud and risk engine', () => {
       headers: { 'x-cron-secret': TEST_CONFIG.CRON_SECRET! },
     });
     expect(res.json().rings).toBe(1);
+    admin = await reloginStaff(t, admin);
     for (const member of [a, b, c]) {
-      const risk = await admin.http.get(`/v1/admin/users/${member!.user.id}/risk`);
+      const risk = await admin.http.get(`/admin/v1/users/${member!.user.id}/risk`);
       expect(risk.body.flags.some((f: { rule: string }) => f.rule === 'collusion_ring')).toBe(true);
       expect(risk.body.tier).toBe('hold');
     }
@@ -178,9 +180,9 @@ describe('community events', () => {
 
   beforeAll(async () => {
     t = await createTestApp(new Date('2026-12-21T04:00:00Z'));
-    const admin = await makeAdmin(t, '+919844400099');
+    const admin = await makeStaff(t, 'owner099@kredit.test');
     leader = await makeCustomer(t, '+919844400001');
-    await admin.http.post(`/v1/admin/users/${leader.user.id}/roles`, { role: 'leader' });
+    await admin.http.post(`/admin/v1/users/${leader.user.id}/leader`, { leader: true });
     leader = await signInAs(t, '+919844400001');
   });
   afterAll(() => t.close());

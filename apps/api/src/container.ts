@@ -9,9 +9,11 @@ import {
 import { JwtAccessTokenService } from './modules/identity/infrastructure/jwt-access-tokens.js';
 import type { Notifier } from './modules/notifications/application/ports.js';
 import { ExpoPushNotifier, LogNotifier } from './modules/notifications/infrastructure/notifiers.js';
+import { JwtStaffTokenService } from './modules/staff/infrastructure/staff-tokens.js';
 import type { FileStorage } from './modules/uploads/application/uploads.js';
 import { DisabledStorage, SupabaseStorage } from './modules/uploads/infrastructure/storage.js';
 import { type Clock, systemClock } from './shared/domain/clock.js';
+import { FieldCipher } from './shared/security/field-crypto.js';
 
 /**
  * Composition root: the only place that knows which adapter implements which port.
@@ -56,10 +58,24 @@ export function createContext(
       config.JWT_ISSUER,
       config.ACCESS_TOKEN_TTL_SECONDS,
     ),
+    staff: {
+      tokens: new JwtStaffTokenService(config.JWT_SECRET, config.JWT_ISSUER),
+      cipher: new FieldCipher(dataEncryptionKey(config)),
+      sessionTtlSeconds: config.STAFF_SESSION_HOURS * 3600,
+      portalUrl: config.ADMIN_PORTAL_URL,
+    },
     settings: {
       hashPepper: config.HASH_PEPPER,
       refreshTokenTtlDays: config.REFRESH_TOKEN_TTL_DAYS,
       publicBaseUrl: config.PUBLIC_BASE_URL,
     },
   };
+}
+
+/**
+ * Key for encrypted columns. Production must set DATA_ENCRYPTION_KEY (checked at startup);
+ * development falls back to a key derived from JWT_SECRET so local setup needs no extra step.
+ */
+function dataEncryptionKey(config: AppConfig) {
+  return config.DATA_ENCRYPTION_KEY ?? `dev-only:${config.JWT_SECRET}`;
 }

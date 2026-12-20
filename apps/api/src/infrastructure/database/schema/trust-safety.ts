@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { tstz } from './_columns.js';
 import { tasks } from './jobs.js';
+import { staffAccounts } from './staff.js';
 import { users } from './users.js';
 
 export const disputes = pgTable(
@@ -28,7 +29,7 @@ export const disputes = pgTable(
     description: text('description').notNull(),
     status: text('status').notNull().default('open'),
     outcome: text('outcome'),
-    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolvedBy: uuid('resolved_by').references(() => staffAccounts.id),
     resolutionNote: text('resolution_note'),
     createdAt: tstz('created_at').notNull().defaultNow(),
     resolvedAt: tstz('resolved_at'),
@@ -62,7 +63,7 @@ export const flags = pgTable(
     sourceId: text('source_id'),
     details: jsonb('details').$type<Record<string, unknown>>().notNull().default({}),
     status: text('status').notNull().default('open'),
-    reviewedBy: uuid('reviewed_by').references(() => users.id),
+    reviewedBy: uuid('reviewed_by').references(() => staffAccounts.id),
     reviewedAt: tstz('reviewed_at'),
     createdAt: tstz('created_at').notNull().defaultNow(),
   },
@@ -80,14 +81,20 @@ export const auditLog = pgTable(
   'audit_log',
   {
     id: uuid('id').primaryKey(),
+    /** The app user who acted (for example a leader), or null when staff or the system acted. */
     actorId: uuid('actor_id').references(() => users.id),
+    /** The admin portal account that acted. */
+    staffId: uuid('staff_id').references(() => staffAccounts.id),
     action: text('action').notNull(),
     targetType: text('target_type').notNull(),
     targetId: text('target_id').notNull(),
     details: jsonb('details').$type<Record<string, unknown>>().notNull().default({}),
     createdAt: tstz('created_at').notNull().defaultNow(),
   },
-  (t) => [index('audit_log_target_idx').on(t.targetType, t.targetId)],
+  (t) => [
+    index('audit_log_target_idx').on(t.targetType, t.targetId),
+    index('audit_log_created_idx').on(t.createdAt),
+  ],
 );
 
 /** Location reports from workers (availability, job start and finish, event check-in), for fraud checks. */

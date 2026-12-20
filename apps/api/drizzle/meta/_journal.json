@@ -15,6 +15,13 @@
       "when": 1797771227261,
       "tag": "0001_risk_events_matching",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797776727857,
+      "tag": "0002_admin_portal_support",
+      "breakpoints": true
     }
   ]
 }

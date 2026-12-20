@@ -146,7 +146,7 @@ export const eventRoutes =
     app.post(
       '/events/:id/cancel',
       {
-        schema: { tags, summary: 'Cancel an event (leader or admin)', security, params: idParams },
+        schema: { tags, summary: 'Cancel an event (leader)', security, params: idParams },
       },
       async (request) => cancelEvent(ctx, actorOf(request), request.params.id),
     );
