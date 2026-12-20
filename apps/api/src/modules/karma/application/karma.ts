@@ -3,6 +3,7 @@ import type { Repositories } from '../../../application/repositories.js';
 import { DAY_MS } from '../../../shared/domain/clock.js';
 import { NotFoundError } from '../../../shared/domain/errors.js';
 import { newId } from '../../../shared/security/crypto.js';
+import { raiseSignals } from '../../trust-safety/application/risk.js';
 import { bandFor, computeJobKarma, scoreFromLedger, windowStart } from '../domain/karma-engine.js';
 import { KARMA_POLICY } from '../domain/karma-policy.js';
 import type { KarmaSource } from './ports.js';
@@ -88,17 +89,17 @@ export async function awardJobKarma(
   });
 
   if (result.blockedBy === 'shared_device' || result.blockedBy === 'shared_upi') {
-    for (const userId of [job.workerId, job.customerId]) {
-      await repos.flags.raise({
-        id: newId(),
-        userId,
-        rule: result.blockedBy,
-        details: {
-          taskId: job.taskId,
-          counterpartId: userId === job.workerId ? job.customerId : job.workerId,
+    for (const [userId, counterpartId] of [
+      [job.workerId, job.customerId],
+      [job.customerId, job.workerId],
+    ] as const) {
+      await raiseSignals(repos, now, userId, job.taskId, [
+        {
+          rule: result.blockedBy,
+          severity: 'medium',
+          details: { taskId: job.taskId, counterpartId },
         },
-        createdAt: now,
-      });
+      ]);
     }
   }
   return result;

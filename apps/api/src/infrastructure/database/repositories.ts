@@ -1,5 +1,6 @@
 import type { Repositories, UnitOfWork } from '../../application/repositories.js';
 import { DrizzleCategoryRepository } from '../../modules/catalog/infrastructure/drizzle-categories.js';
+import { DrizzleEventRepository } from '../../modules/events/infrastructure/drizzle-events.js';
 import { DrizzleSessionRepository } from '../../modules/identity/infrastructure/drizzle-sessions.js';
 import {
   DrizzleMessageRepository,
@@ -14,6 +15,8 @@ import {
   DrizzleAuditRepository,
   DrizzleDisputeRepository,
   DrizzleFlagRepository,
+  DrizzleLocationRepository,
+  DrizzleRiskQueries,
 } from '../../modules/trust-safety/infrastructure/drizzle-trust-safety.js';
 import {
   DrizzleConsentRepository,
@@ -43,6 +46,9 @@ export function createRepositories(db: Db): Repositories {
     disputes: new DrizzleDisputeRepository(db),
     flags: new DrizzleFlagRepository(db),
     audit: new DrizzleAuditRepository(db),
+    locations: new DrizzleLocationRepository(db),
+    riskQueries: new DrizzleRiskQueries(db),
+    events: new DrizzleEventRepository(db),
   };
 }
 

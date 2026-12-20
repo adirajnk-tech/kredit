@@ -3,6 +3,7 @@ import type { AppContext } from '../../../application/context.js';
 import { UnauthenticatedError } from '../../../shared/domain/errors.js';
 import { safeEqual } from '../../../shared/security/crypto.js';
 import { expireOffers } from '../../jobs/application/tasks.js';
+import { detectCollusion, detectVolumeAnomalies } from '../../trust-safety/application/risk.js';
 
 /** Liveness and readiness probes for the host platform. */
 export const healthRoutes =
@@ -47,5 +48,15 @@ export const internalRoutes =
       '/jobs/expire-offers',
       { schema: { tags: ['system'], summary: 'Expire stale offers and reopen tasks', hide: true } },
       async () => expireOffers(ctx),
+    );
+    app.post(
+      '/jobs/detect-collusion',
+      { schema: { tags: ['system'], summary: 'Nightly collusion ring detection', hide: true } },
+      async () => detectCollusion(ctx),
+    );
+    app.post(
+      '/jobs/detect-volume-anomalies',
+      { schema: { tags: ['system'], summary: 'Nightly volume anomaly detection', hide: true } },
+      async () => detectVolumeAnomalies(ctx),
     );
   };

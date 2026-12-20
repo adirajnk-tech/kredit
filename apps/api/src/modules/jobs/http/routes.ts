@@ -2,7 +2,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AppContext } from '../../../application/context.js';
 import { actorOf } from '../../../shared/http/auth.js';
-import { geoPointSchema, idParams, paiseSchema } from '../../../shared/http/schemas.js';
+import {
+  deviceLocationSchema,
+  geoPointSchema,
+  idParams,
+  paiseSchema,
+} from '../../../shared/http/schemas.js';
 import { listMessages, postMessage } from '../application/messages.js';
 import {
   cancelTask,
@@ -42,6 +47,7 @@ export const jobRoutes =
             addressText: z.string().trim().max(300).nullable().optional(),
             budgetPaise: paiseSchema,
             scheduledFor: z.coerce.date(),
+            photoUrls: z.array(z.url()).max(5).optional(),
           }),
         },
       },
@@ -153,7 +159,7 @@ export const jobRoutes =
           params: idParams,
           body: z.object({
             code: z.string().regex(/^\d{4}$/),
-            location: geoPointSchema.optional(),
+            location: deviceLocationSchema.optional(),
           }),
         },
       },
@@ -169,7 +175,10 @@ export const jobRoutes =
           summary: 'Worker finishes the job with the customer finish code',
           security,
           params: idParams,
-          body: z.object({ code: z.string().regex(/^\d{4}$/) }),
+          body: z.object({
+            code: z.string().regex(/^\d{4}$/),
+            location: deviceLocationSchema.optional(),
+          }),
         },
       },
       async (request) => completeTask(ctx, actorOf(request), request.params.id, request.body),

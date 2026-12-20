@@ -46,6 +46,15 @@ const envSchema = z
     /** Shared secret for scheduled maintenance calls (GitHub Actions cron). */
     CRON_SECRET: z.string().min(16).optional(),
 
+    /** Optional. Expo access token for push; push works without it for most projects. */
+    EXPO_ACCESS_TOKEN: z.string().optional(),
+    /** Turn on push notifications through the Expo push service. */
+    PUSH_ENABLED: booleanString,
+    /** Optional photo uploads through Supabase Storage. */
+    SUPABASE_URL: z.url().optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+    STORAGE_BUCKET: z.string().default('kredit-public'),
+
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   })

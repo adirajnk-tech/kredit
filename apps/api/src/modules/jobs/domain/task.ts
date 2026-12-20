@@ -68,6 +68,7 @@ export interface Task {
   lng: number;
   addressText: string | null;
   budgetPaise: number;
+  photoUrls: string[];
   scheduledFor: Date;
   status: TaskStatus;
   assignedWorkerId: string | null;
@@ -76,6 +77,7 @@ export interface Task {
   startedAt: Date | null;
   startDistanceM: number | null;
   completedAt: Date | null;
+  completeDistanceM: number | null;
   closedAt: Date | null;
   cancelledAt: Date | null;
   cancelReason: string | null;

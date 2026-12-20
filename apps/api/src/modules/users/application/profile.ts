@@ -1,4 +1,5 @@
 import type { Actor, AppContext } from '../../../application/context.js';
+import type { Repositories } from '../../../application/repositories.js';
 import {
   BusinessRuleError,
   ConflictError,
@@ -9,6 +10,7 @@ import { normalizeIndianMobile } from '../../../shared/domain/phone.js';
 import type { Language } from '../../../shared/domain/types.js';
 import { newId } from '../../../shared/security/crypto.js';
 import { phoneHash } from '../../identity/application/auth.js';
+import { recordLocation } from '../../trust-safety/application/risk.js';
 import { type ConsentPurpose, normalizeUpiVpa, type User } from '../domain/user.js';
 
 export async function getMe(ctx: AppContext, actor: Actor) {
@@ -108,10 +110,17 @@ export async function upsertWorkerProfile(
   });
 }
 
+export interface ReportedLocation {
+  lat: number;
+  lng: number;
+  accuracyM?: number | null;
+  mocked?: boolean;
+}
+
 export async function setAvailability(
   ctx: AppContext,
   actor: Actor,
-  input: { isAvailable: boolean; location?: { lat: number; lng: number } },
+  input: { isAvailable: boolean; location?: ReportedLocation },
 ) {
   const profile = await ctx.repos.workerProfiles.findByUserId(actor.userId);
   if (!profile) throw new BusinessRuleError('not_a_worker', 'Set up your worker profile first');
@@ -124,11 +133,47 @@ export async function setAvailability(
       );
     }
   }
-  return ctx.repos.workerProfiles.upsert(
-    actor.userId,
-    { isAvailable: input.isAvailable, lat: input.location?.lat, lng: input.location?.lng },
-    ctx.clock.now(),
-  );
+  const now = ctx.clock.now();
+  return ctx.uow.run(async (repos) => {
+    if (input.location) await recordWorkerLocation(repos, actor.userId, now, input.location);
+    return repos.workerProfiles.upsert(
+      actor.userId,
+      { isAvailable: input.isAvailable, lat: input.location?.lat, lng: input.location?.lng },
+      now,
+    );
+  });
+}
+
+async function recordWorkerLocation(
+  repos: Repositories,
+  userId: string,
+  now: Date,
+  location: ReportedLocation,
+) {
+  return recordLocation(repos, now, {
+    userId,
+    lat: location.lat,
+    lng: location.lng,
+    accuracyM: location.accuracyM ?? null,
+    mocked: location.mocked ?? false,
+    source: 'availability',
+  });
+}
+
+/** Periodic location from an available worker's app; keeps matching fresh and feeds fraud checks. */
+export async function updateWorkerLocation(
+  ctx: AppContext,
+  actor: Actor,
+  location: ReportedLocation,
+) {
+  const profile = await ctx.repos.workerProfiles.findByUserId(actor.userId);
+  if (!profile) throw new BusinessRuleError('not_a_worker', 'Set up your worker profile first');
+  const now = ctx.clock.now();
+  return ctx.uow.run(async (repos) => {
+    const tier = await recordWorkerLocation(repos, actor.userId, now, location);
+    await repos.workerProfiles.upsert(actor.userId, { lat: location.lat, lng: location.lng }, now);
+    return { recordedAt: now, riskTier: tier };
+  });
 }
 
 export async function recordConsent(

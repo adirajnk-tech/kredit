@@ -21,3 +21,9 @@ export const problemSchema = z.object({
   details: z.unknown().optional(),
   requestId: z.string(),
 });
+
+/** A location from the device, with GPS accuracy and Android's mock-location flag. */
+export const deviceLocationSchema = geoPointSchema.extend({
+  accuracyM: z.number().min(0).max(10_000).nullable().optional(),
+  mocked: z.boolean().optional(),
+});

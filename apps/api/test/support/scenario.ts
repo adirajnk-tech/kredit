@@ -70,6 +70,8 @@ export async function runJobToCompletion(
   const code = (p: 'start' | 'finish') =>
     deriveJobCode(TEST_CONFIG.HASH_PEPPER, taskId, worker.user.id, p);
   await worker.http.post(`/v1/tasks/${taskId}/start`, { code: code('start') });
+  // A realistic job takes time; instant completions are flagged by the fraud rules.
+  t.clock.advance(45 * 60_000);
   const done = await worker.http.post(`/v1/tasks/${taskId}/complete`, { code: code('finish') });
   if (done.body.status !== 'completed') throw new Error(JSON.stringify(done.body));
   return taskId;

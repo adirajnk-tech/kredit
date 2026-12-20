@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '../../../shared/domain/errors.js';
 import type { Role } from '../../../shared/domain/types.js';
 import { newId } from '../../../shared/security/crypto.js';
 import type { Dispute, FlagStatus } from './ports.js';
+import { userRisk } from './risk.js';
 
 async function audit(
   ctx: AppContext,
@@ -115,3 +116,12 @@ export async function reviewFlag(
 
 export const listDisputes = (ctx: AppContext, status: Dispute['status'], limit = 50) =>
   ctx.repos.disputes.listByStatus(status, Math.min(limit, 200));
+
+export async function getUserRisk(ctx: AppContext, userId: string) {
+  const user = await requireTarget(ctx, userId);
+  const [risk, flags] = await Promise.all([
+    userRisk(ctx.repos, userId),
+    ctx.repos.flags.listForUser(userId, 100),
+  ]);
+  return { userId, karmaFrozen: user.karmaFrozen, status: user.status, ...risk, flags };
+}

@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  jsonb,
+  pgTable,
+  real,
+  text,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { tstz } from './_columns.js';
 import { tasks } from './jobs.js';
 import { users } from './users.js';
@@ -47,6 +57,9 @@ export const flags = pgTable(
       .notNull()
       .references(() => users.id),
     rule: text('rule').notNull(),
+    severity: text('severity').notNull().default('medium'),
+    /** The task, payment or event that triggered the flag, used to avoid duplicates. */
+    sourceId: text('source_id'),
     details: jsonb('details').$type<Record<string, unknown>>().notNull().default({}),
     status: text('status').notNull().default('open'),
     reviewedBy: uuid('reviewed_by').references(() => users.id),
@@ -57,6 +70,8 @@ export const flags = pgTable(
     index('flags_status_idx').on(t.status, t.createdAt),
     index('flags_user_idx').on(t.userId),
     check('flags_status_ck', sql`${t.status} in ('open','dismissed','actioned')`),
+    check('flags_severity_ck', sql`${t.severity} in ('low','medium','high')`),
+    index('flags_user_rule_source_idx').on(t.userId, t.rule, t.sourceId),
   ],
 );
 
@@ -73,4 +88,28 @@ export const auditLog = pgTable(
     createdAt: tstz('created_at').notNull().defaultNow(),
   },
   (t) => [index('audit_log_target_idx').on(t.targetType, t.targetId)],
+);
+
+/** Location reports from workers (availability, job start and finish, event check-in), for fraud checks. */
+export const locationPings = pgTable(
+  'location_pings',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lat: doublePrecision('lat').notNull(),
+    lng: doublePrecision('lng').notNull(),
+    accuracyM: real('accuracy_m'),
+    mocked: boolean('mocked').notNull().default(false),
+    source: text('source').notNull(),
+    recordedAt: tstz('recorded_at').notNull(),
+  },
+  (t) => [
+    index('location_pings_user_time_idx').on(t.userId, t.recordedAt),
+    check(
+      'location_pings_source_ck',
+      sql`${t.source} in ('availability','task_start','task_complete','event_check_in','manual')`,
+    ),
+  ],
 );

@@ -11,6 +11,11 @@ import { distanceMeters, type GeoPoint } from '../../../shared/domain/geo.js';
 import { newId } from '../../../shared/security/crypto.js';
 import { recordReliabilityEvent } from '../../karma/application/karma.js';
 import { rankCandidates } from '../../matching/domain/ranking.js';
+import { bayesianAverage } from '../../matching/domain/statistics.js';
+import { notifyAfterCommit } from '../../notifications/application/notify.js';
+import { raiseSignals, recordLocation } from '../../trust-safety/application/risk.js';
+import { startFarFromTask } from '../../trust-safety/domain/risk-rules.js';
+import { assertOwnedUrls } from '../../uploads/application/uploads.js';
 import { assertActive } from '../../users/domain/user.js';
 import { deriveJobCode, type JobCodePurpose, verifyJobCode } from '../domain/job-codes.js';
 import {
@@ -47,6 +52,13 @@ export interface PostTaskInput {
   addressText?: string | null;
   budgetPaise: number;
   scheduledFor: Date;
+  photoUrls?: string[];
+}
+
+/** A location report from the app: GPS accuracy and Android's mock-location flag feed fraud checks. */
+export interface DeviceLocation extends GeoPoint {
+  accuracyM?: number | null;
+  mocked?: boolean;
 }
 
 export async function postTask(ctx: AppContext, actor: Actor, input: PostTaskInput) {
@@ -73,6 +85,8 @@ export async function postTask(ctx: AppContext, actor: Actor, input: PostTaskInp
       field: 'scheduledFor',
     });
   }
+  const photoUrls = input.photoUrls ?? [];
+  assertOwnedUrls(ctx, photoUrls);
   return ctx.repos.tasks.create(
     {
       id: newId(),
@@ -85,6 +99,7 @@ export async function postTask(ctx: AppContext, actor: Actor, input: PostTaskInp
       addressText: input.addressText?.trim() || null,
       budgetPaise: input.budgetPaise,
       scheduledFor: input.scheduledFor,
+      photoUrls,
     },
     now,
   );
@@ -157,6 +172,7 @@ export async function suggestWorkers(ctx: AppContext, actor: Actor, taskId: stri
     isNewWorker: c.isNewWorker,
     distanceKm: Math.round(c.distanceMeters / 100) / 10,
     matchScore: c.matchScore,
+    scoreBreakdown: c.breakdown,
   }));
 }
 
@@ -182,40 +198,51 @@ export async function sendOffers(
     );
   }
   const now = ctx.clock.now();
-  return ctx.uow.run(async (repos) => {
-    const task = await repos.tasks.findByIdForUpdate(taskId);
-    if (!task) throw new NotFoundError('Task', taskId);
-    assertTransition(task.status, 'offered');
-    const pending = await repos.offers.countPending(taskId, now);
-    if (pending + unique.length > TASK_POLICY.maxOffersPerRound) {
-      throw new BusinessRuleError(
-        'offer_limit',
-        `A task can be offered to at most ${TASK_POLICY.maxOffersPerRound} workers at a time`,
+  return ctx.uow
+    .run(async (repos) => {
+      const task = await repos.tasks.findByIdForUpdate(taskId);
+      if (!task) throw new NotFoundError('Task', taskId);
+      assertTransition(task.status, 'offered');
+      const pending = await repos.offers.countPending(taskId, now);
+      if (pending + unique.length > TASK_POLICY.maxOffersPerRound) {
+        throw new BusinessRuleError(
+          'offer_limit',
+          `A task can be offered to at most ${TASK_POLICY.maxOffersPerRound} workers at a time`,
+        );
+      }
+      const expiresAt = new Date(now.getTime() + TASK_POLICY.offerTtlMinutes * MINUTE_MS);
+      await repos.offers.createMany(
+        unique.map((workerId) => ({
+          id: newId(),
+          taskId,
+          workerId,
+          matchScore: eligible.get(workerId)?.matchScore ?? null,
+          sentAt: now,
+          expiresAt,
+        })),
       );
-    }
-    const expiresAt = new Date(now.getTime() + TASK_POLICY.offerTtlMinutes * MINUTE_MS);
-    await repos.offers.createMany(
-      unique.map((workerId) => ({
-        id: newId(),
-        taskId,
-        workerId,
-        matchScore: eligible.get(workerId)?.matchScore ?? null,
-        sentAt: now,
-        expiresAt,
-      })),
-    );
-    await repos.tasks.update(taskId, { status: 'offered' }, now);
-    return repos.offers.listForTask(taskId);
-  });
+      await repos.tasks.update(taskId, { status: 'offered' }, now);
+      return repos.offers.listForTask(taskId);
+    })
+    .then((offers) => {
+      notifyAfterCommit(ctx, unique, {
+        title: 'New job near you',
+        body: 'A customer wants you for a job. Accept within 15 minutes.',
+        data: { screen: 'offers', taskId },
+      });
+      return offers;
+    });
 }
 
 export async function listMyOffers(ctx: AppContext, actor: Actor) {
   const offers = await ctx.repos.offers.listPendingForWorker(actor.userId, ctx.clock.now());
   const tasks = await Promise.all(offers.map((o) => ctx.repos.tasks.findById(o.taskId)));
+  const reputations = await Promise.all(tasks.map((t) => customerReputation(ctx, t!.customerId)));
   return offers.map((offer, i) => {
     const task = tasks[i]!;
     return {
       offer,
+      customer: reputations[i],
       task: {
         id: task.id,
         categorySlug: task.categorySlug,
@@ -231,6 +258,22 @@ export async function listMyOffers(ctx: AppContext, actor: Actor) {
       },
     };
   });
+}
+
+/** What a worker sees about a customer before accepting: name and a Bayesian-averaged rating. */
+export async function customerReputation(ctx: AppContext, customerId: string) {
+  const [user, received] = await Promise.all([
+    ctx.repos.users.findById(customerId),
+    ctx.repos.ratings.listReceived(customerId, 100),
+  ]);
+  const fromWorkers = received.filter((r) => r.direction === 'worker_to_customer');
+  const sum = fromWorkers.reduce((acc, r) => acc + r.stars, 0);
+  return {
+    displayName: user?.displayName ?? null,
+    ratingsCount: fromWorkers.length,
+    // Shrunk toward 4.0 with the weight of 5 ratings, so one bad rating does not sink a new customer.
+    rating: Math.round(bayesianAverage(sum, fromWorkers.length, 4, 5) * 10) / 10,
+  };
 }
 
 export async function respondToOffer(
@@ -259,11 +302,17 @@ export async function respondToOffer(
     if (worker?.status !== 'active') throw new ForbiddenError('Account is not active');
     await repos.offers.setStatus(offer.id, 'accepted', now);
     await repos.offers.closeOthers(task.id, offer.id, 'superseded', now);
-    return repos.tasks.update(
+    const assigned = await repos.tasks.update(
       task.id,
       { status: 'assigned', assignedWorkerId: actor.userId, assignedAt: now, otpFailedAttempts: 0 },
       now,
     );
+    notifyAfterCommit(ctx, [task.customerId], {
+      title: 'A worker accepted your job',
+      body: `${worker.displayName ?? 'Your worker'} is coming for "${task.title}".`,
+      data: { screen: 'task', taskId: task.id },
+    });
+    return assigned;
   });
 }
 
@@ -321,7 +370,7 @@ export async function startTask(
   ctx: AppContext,
   actor: Actor,
   taskId: string,
-  input: { code: string; location?: GeoPoint },
+  input: { code: string; location?: DeviceLocation },
 ) {
   const task = await loadTask(ctx, taskId);
   requireAssignedWorker(task, actor);
@@ -329,29 +378,63 @@ export async function startTask(
   await checkCode(ctx, task, 'start', input.code);
   const distance = input.location ? distanceMeters(input.location, task) : null;
   const now = ctx.clock.now();
-  return ctx.repos.tasks.update(
-    taskId,
-    { status: 'in_progress', startedAt: now, startDistanceM: distance, otpFailedAttempts: 0 },
-    now,
-  );
+  return ctx.uow.run(async (repos) => {
+    if (input.location) {
+      await recordLocation(repos, now, {
+        userId: actor.userId,
+        lat: input.location.lat,
+        lng: input.location.lng,
+        accuracyM: input.location.accuracyM ?? null,
+        mocked: input.location.mocked ?? false,
+        source: 'task_start',
+        sourceId: `task:${taskId}:start`,
+      });
+    }
+    await raiseSignals(repos, now, actor.userId, taskId, [startFarFromTask(distance)]);
+    return repos.tasks.update(
+      taskId,
+      { status: 'in_progress', startedAt: now, startDistanceM: distance, otpFailedAttempts: 0 },
+      now,
+    );
+  });
 }
 
 export async function completeTask(
   ctx: AppContext,
   actor: Actor,
   taskId: string,
-  input: { code: string },
+  input: { code: string; location?: DeviceLocation },
 ) {
   const task = await loadTask(ctx, taskId);
   requireAssignedWorker(task, actor);
   assertTransition(task.status, 'completed');
   await checkCode(ctx, task, 'finish', input.code);
   const now = ctx.clock.now();
-  return ctx.repos.tasks.update(
-    taskId,
-    { status: 'completed', completedAt: now, otpFailedAttempts: 0 },
-    now,
-  );
+  const distance = input.location ? distanceMeters(input.location, task) : null;
+  const done = await ctx.uow.run(async (repos) => {
+    if (input.location) {
+      await recordLocation(repos, now, {
+        userId: actor.userId,
+        lat: input.location.lat,
+        lng: input.location.lng,
+        accuracyM: input.location.accuracyM ?? null,
+        mocked: input.location.mocked ?? false,
+        source: 'task_complete',
+        sourceId: `task:${taskId}:complete`,
+      });
+    }
+    return repos.tasks.update(
+      taskId,
+      { status: 'completed', completedAt: now, completeDistanceM: distance, otpFailedAttempts: 0 },
+      now,
+    );
+  });
+  notifyAfterCommit(ctx, [task.customerId], {
+    title: 'Job finished',
+    body: `Pay by UPI and record the reference for "${task.title}".`,
+    data: { screen: 'task', taskId },
+  });
+  return done;
 }
 
 /** Customer reports that the assigned worker did not come. The worker loses Karma; the task reopens. */
