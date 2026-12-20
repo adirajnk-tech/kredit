@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "KREDIT",
+    "slug": "kredit",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "kredit",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "app.kredit.pilot",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B6E4F",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "ios": {
+      "bundleIdentifier": "app.kredit.pilot",
+      "supportsTablet": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "KREDIT",
+      "shortName": "KREDIT",
+      "themeColor": "#0B6E4F",
+      "backgroundColor": "#FAF7F2"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B6E4F",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "KREDIT uses your location to find nearby jobs and to prove you reached the job."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "KREDIT uses the camera to scan event check-in codes.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "baseUrl": ""
+    }
+  }
+}

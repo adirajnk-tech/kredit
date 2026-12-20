@@ -1,0 +1,277 @@
+[
+  {
+    "slug": "house-cleaning",
+    "names": {
+      "en": "House cleaning",
+      "hi": "घर की सफ़ाई",
+      "kok": "घर निवळ करप",
+      "mr": "घराची साफसफाई"
+    },
+    "icon": "broom",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "villa-housekeeping",
+    "names": {
+      "en": "Villa housekeeping",
+      "hi": "विला हाउसकीपिंग",
+      "kok": "व्हिला हाउसकीपिंग",
+      "mr": "व्हिला हाउसकीपिंग"
+    },
+    "icon": "home",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "deep-cleaning",
+    "names": {
+      "en": "Deep cleaning",
+      "hi": "डीप क्लीनिंग",
+      "kok": "खोल निवळसाण",
+      "mr": "डीप क्लीनिंग"
+    },
+    "icon": "sparkles",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "cook",
+    "names": {
+      "en": "Cook",
+      "hi": "रसोइया",
+      "kok": "रांदपी",
+      "mr": "स्वयंपाकी"
+    },
+    "icon": "chef-hat",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "laundry-ironing",
+    "names": {
+      "en": "Laundry and ironing",
+      "hi": "कपड़े धुलाई और इस्त्री",
+      "kok": "कपडे धुवप आनी इस्त्री",
+      "mr": "कपडे धुणे व इस्त्री"
+    },
+    "icon": "shirt",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "gardening",
+    "names": {
+      "en": "Gardening",
+      "hi": "बागवानी",
+      "kok": "बागायत",
+      "mr": "बागकाम"
+    },
+    "icon": "leaf",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "pool-cleaning",
+    "names": {
+      "en": "Pool cleaning",
+      "hi": "पूल सफ़ाई",
+      "kok": "पूल निवळ करप",
+      "mr": "पूल साफसफाई"
+    },
+    "icon": "waves",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "plumber",
+    "names": {
+      "en": "Plumber",
+      "hi": "प्लंबर",
+      "kok": "प्लंबर",
+      "mr": "प्लंबर"
+    },
+    "icon": "wrench",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "electrician",
+    "names": {
+      "en": "Electrician",
+      "hi": "इलेक्ट्रीशियन",
+      "kok": "इलेक्ट्रिशियन",
+      "mr": "इलेक्ट्रिशियन"
+    },
+    "icon": "zap",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "ac-repair",
+    "names": {
+      "en": "AC service and repair",
+      "hi": "एसी सर्विस और रिपेयर",
+      "kok": "एसी सर्विस",
+      "mr": "एसी सर्व्हिस व दुरुस्ती"
+    },
+    "icon": "snowflake",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "appliance-repair",
+    "names": {
+      "en": "Appliance repair",
+      "hi": "उपकरण मरम्मत",
+      "kok": "उपकरण दुरुस्ती",
+      "mr": "उपकरण दुरुस्ती"
+    },
+    "icon": "tool",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "carpenter",
+    "names": {
+      "en": "Carpenter",
+      "hi": "बढ़ई",
+      "kok": "चारी",
+      "mr": "सुतार"
+    },
+    "icon": "hammer",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "painter",
+    "names": {
+      "en": "Painter",
+      "hi": "पेंटर",
+      "kok": "रंगारी",
+      "mr": "रंगारी"
+    },
+    "icon": "paint-roller",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "mason-tiling",
+    "names": {
+      "en": "Mason and tiling",
+      "hi": "राजमिस्त्री और टाइल",
+      "kok": "गवंडी आनी टायल",
+      "mr": "गवंडी व टाइल"
+    },
+    "icon": "bricks",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "pest-control",
+    "names": {
+      "en": "Pest control",
+      "hi": "कीट नियंत्रण",
+      "kok": "किडयांचें नियंत्रण",
+      "mr": "कीटक नियंत्रण"
+    },
+    "icon": "bug",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "water-tank-cleaning",
+    "names": {
+      "en": "Water tank cleaning",
+      "hi": "पानी टंकी सफ़ाई",
+      "kok": "उदका टांकी निवळ करप",
+      "mr": "पाण्याची टाकी साफसफाई"
+    },
+    "icon": "droplet",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "coconut-plucking",
+    "names": {
+      "en": "Coconut plucking",
+      "hi": "नारियल तोड़ना",
+      "kok": "नाल काडप",
+      "mr": "नारळ काढणे"
+    },
+    "icon": "palm-tree",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "helper-labour",
+    "names": {
+      "en": "Helper and labour",
+      "hi": "हेल्पर और मज़दूर",
+      "kok": "मदतनीस आनी कामगार",
+      "mr": "मदतनीस व मजूर"
+    },
+    "icon": "hard-hat",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "moving-help",
+    "names": {
+      "en": "Moving and shifting help",
+      "hi": "सामान शिफ़्टिंग",
+      "kok": "सामान हालोवप",
+      "mr": "सामान हलवणे"
+    },
+    "icon": "package",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "elder-care",
+    "names": {
+      "en": "Elder care",
+      "hi": "बुज़ुर्ग देखभाल",
+      "kok": "जाण्ट्यांची काळजी",
+      "mr": "ज्येष्ठ काळजी"
+    },
+    "icon": "heart-handshake",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "babysitting",
+    "names": {
+      "en": "Babysitting",
+      "hi": "बच्चों की देखभाल",
+      "kok": "भुरग्यांची काळजी",
+      "mr": "मुलांची काळजी"
+    },
+    "icon": "baby",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "tutoring",
+    "names": {
+      "en": "Home tutoring",
+      "hi": "होम ट्यूशन",
+      "kok": "घरा शिकवणी",
+      "mr": "घरगुती शिकवणी"
+    },
+    "icon": "book-open",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "beautician",
+    "names": {
+      "en": "Beautician at home",
+      "hi": "घर पर ब्यूटीशियन",
+      "kok": "घरा ब्युटिशियन",
+      "mr": "घरी ब्युटिशियन"
+    },
+    "icon": "scissors",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "event-staff",
+    "names": {
+      "en": "Event and party staff",
+      "hi": "इवेंट स्टाफ़",
+      "kok": "कार्यक्रम कामगार",
+      "mr": "कार्यक्रम कर्मचारी"
+    },
+    "icon": "party-popper",
+    "minKarmaAmountPaise": 10000
+  },
+  {
+    "slug": "bike-scooter-repair",
+    "names": {
+      "en": "Bike and scooter repair",
+      "hi": "बाइक और स्कूटर रिपेयर",
+      "kok": "बायक आनी स्कूटर दुरुस्ती",
+      "mr": "बाइक व स्कूटर दुरुस्ती"
+    },
+    "icon": "bike",
+    "minKarmaAmountPaise": 10000
+  }
+]
