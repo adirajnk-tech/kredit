@@ -29,8 +29,7 @@ src/
 │   ├── task/            new, [id] (the whole job lifecycle), chat
 │   ├── event/           [id] (join, QR check-in, leader QR), new
 │   ├── worker/[id]      public Karma card
-│   ├── passport         Work Passport
-│   └── admin/           fraud flags, disputes, user risk
+│   └── passport         Work Passport (admin tools live in the separate apps/admin portal)
 ├── api/                 KreditApi interface, HttpApi (real server), DemoApi (in-browser), types
 ├── auth/                phone sign-in provider (dev now, Firebase later)
 ├── design/              tokens (colour, type, spacing) and components (Button, Card, Field…)

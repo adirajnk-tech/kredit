@@ -21,6 +21,9 @@ All settings are environment variables, validated at startup by [`config/env.ts`
 | `FIREBASE_PROJECT_ID` | ✔ in production | | Firebase project whose ID tokens are accepted |
 | `AUTH_DEV_LOGIN` | | `false` | `true` accepts `dev:<phone>` tokens. Refused when `NODE_ENV=production`. |
 | `CRON_SECRET` | for cron | | ≥ 16 characters; required header value for `/internal/*` |
+| `DATA_ENCRYPTION_KEY` | ✔ in production | | ≥ 32 characters; encrypts admin 2FA secrets (AES-256-GCM). Keep it in the password manager. Losing it means every admin must be re-invited. |
+| `ADMIN_PORTAL_URL` | | `http://localhost:5174` | Where the admin portal runs; used in invite links and allowed by CORS |
+| `STAFF_SESSION_HOURS` | | `8` | How long an admin sign-in lasts |
 | `RATE_LIMIT_PER_MINUTE` | | `120` | Per-IP request limit |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | | `10` | Per-IP limit on sign-in and refresh |
 | `PUSH_ENABLED` | | `false` | `true` sends push notifications through Expo; otherwise they are only logged |

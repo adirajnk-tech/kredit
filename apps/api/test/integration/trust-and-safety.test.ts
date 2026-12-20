@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DAY_MS } from '../../src/shared/domain/clock.js';
 import {
-  makeAdmin,
   makeCustomer,
+  makeStaff,
   makeWorker,
   nextUtr,
   runJobToCompletion,
@@ -67,14 +67,14 @@ describe('trust links, anti-gaming, disputes and admin', () => {
     expect(karma.body.score).toBe(0);
     expect(karma.body.events[0].weights.blockedBy).toBe('shared_device');
 
-    const admin = await makeAdmin(t, '+919822200099');
-    const flags = await admin.http.get('/v1/admin/flags?status=open');
+    const admin = await makeStaff(t, 'owner099@kredit.test');
+    const flags = await admin.http.get('/admin/v1/flags?status=open');
     const mine = flags.body.items.filter((f: { userId: string }) =>
       [worker.user.id, customer.user.id].includes(f.userId),
     );
     expect(mine).toHaveLength(2);
     expect(mine[0].rule).toBe('shared_device');
-    const reviewed = await admin.http.post(`/v1/admin/flags/${mine[0].id}/review`, {
+    const reviewed = await admin.http.post(`/admin/v1/flags/${mine[0].id}/review`, {
       status: 'actioned',
     });
     expect(reviewed.body.status).toBe('actioned');
@@ -109,13 +109,14 @@ describe('trust links, anti-gaming, disputes and admin', () => {
     });
     expect(notReceived.body.dispute.kind).toBe('payment_not_received');
 
-    const nonAdmin = await customer.http.get('/v1/admin/disputes');
-    expect(nonAdmin.status).toBe(403);
+    // An app user's token is never accepted by the admin API.
+    const nonAdmin = await customer.http.get('/admin/v1/disputes');
+    expect(nonAdmin.status).toBe(401);
 
-    const admin = await makeAdmin(t, '+919822200098');
-    const queue = await admin.http.get('/v1/admin/disputes');
+    const admin = await makeStaff(t, 'owner098@kredit.test');
+    const queue = await admin.http.get('/admin/v1/disputes');
     const dispute = queue.body.items.find((d: { taskId: string }) => d.taskId === taskId);
-    const resolved = await admin.http.post(`/v1/admin/disputes/${dispute.id}/resolve`, {
+    const resolved = await admin.http.post(`/admin/v1/disputes/${dispute.id}/resolve`, {
       outcome: 'customer_at_fault',
       note: 'UTR did not match any bank record',
       taskStatus: 'cancelled',
@@ -154,8 +155,8 @@ describe('trust links, anti-gaming, disputes and admin', () => {
   it('hides frozen workers from matching', async () => {
     const worker = await makeWorker(t, '+919822200051');
     const customer = await makeCustomer(t, '+919822200052');
-    const admin = await makeAdmin(t, '+919822200097');
-    await admin.http.post(`/v1/admin/users/${worker.user.id}/karma-freeze`, {
+    const admin = await makeStaff(t, 'owner097@kredit.test');
+    await admin.http.post(`/admin/v1/users/${worker.user.id}/karma-freeze`, {
       frozen: true,
       reason: 'Ring review',
     });

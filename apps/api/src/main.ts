@@ -16,7 +16,7 @@ async function main() {
   const app = await buildApp({
     ctx: createContext(config, database.db, { logger: { info: log('info'), warn: log('warn') } }),
     ping: database.ping,
-    corsOrigins: config.CORS_ORIGINS,
+    corsOrigins: [...config.CORS_ORIGINS, new URL(config.ADMIN_PORTAL_URL).origin],
     rateLimitPerMinute: config.RATE_LIMIT_PER_MINUTE,
     authRateLimitPerMinute: config.AUTH_RATE_LIMIT_PER_MINUTE,
     cronSecret: config.CRON_SECRET,

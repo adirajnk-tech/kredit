@@ -67,6 +67,8 @@ export interface AuditRepository {
   record(entry: {
     id: string;
     actorId: string | null;
+    /** Set when an admin portal account acted. */
+    staffId?: string | null;
     action: string;
     targetType: string;
     targetId: string;

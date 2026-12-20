@@ -102,18 +102,42 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | POST | `/v1/events/:id/complete` | leader | Close the event and award Karma |
 | POST | `/v1/events/:id/cancel` | leader | Cancel the event |
 | POST | `/v1/uploads` | yes | Get a signed URL to upload a task photo (needs storage configured) |
-| GET | `/v1/admin/flags` | admin | Flags queue |
-| POST | `/v1/admin/flags/:id/review` | admin | Dismiss or action a flag |
-| GET | `/v1/admin/disputes` | admin | Disputes queue |
-| POST | `/v1/admin/disputes/:id/resolve` | admin | Resolve a dispute |
-| POST | `/v1/admin/users/:id/karma-freeze` | admin | Freeze or unfreeze Karma |
-| POST | `/v1/admin/users/:id/status` | admin | Suspend or reactivate |
-| POST | `/v1/admin/users/:id/roles` | admin | Grant a role |
-| POST | `/v1/admin/users/:id/karma-adjustments` | admin | Manual Karma correction |
-| GET | `/v1/admin/users/:id/risk` | admin | Risk tier, open flags and recent location trail |
+| POST | `/v1/support/tickets` | yes | Ask for help, raise a grievance, or make a data request (access, correction, erasure, consent withdrawal) |
+| GET | `/v1/support/tickets` | yes | My requests |
+| GET | `/v1/support/tickets/:id` | yes | One request with KREDIT's replies |
+| POST | `/v1/support/tickets/:id/messages` | yes | Reply on my request |
 | POST | `/internal/jobs/expire-offers` | cron secret | Expire stale offers (every 10 min) |
 | POST | `/internal/jobs/detect-collusion` | cron secret | Find collusion rings and reciprocal hiring (nightly) |
 | POST | `/internal/jobs/detect-volume-anomalies` | cron secret | Flag unusual job volume spikes (nightly) |
+
+## Admin portal API (`/admin/v1`)
+
+Separate accounts, separate tokens (`staffAuth`), no sign-up. App tokens are always rejected here.
+Design: [ADR 0009](../adr/0009-separate-admin-portal.md). Every mutation is audited.
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| POST | `/admin/v1/auth/login` | none (rate limited) | Email + password + authenticator code |
+| GET | `/admin/v1/invites/:token` | none (rate limited) | Open an invite link (shows the 2FA secret to enrol) |
+| POST | `/admin/v1/invites/:token/accept` | none (rate limited) | Set name and password, confirm the code |
+| GET | `/admin/v1/me` · POST `/admin/v1/auth/logout` | signed in | Who am I, sign out |
+| GET | `/admin/v1/dashboard` | dashboard.read | Pilot numbers |
+| GET | `/admin/v1/users?q=` · `/admin/v1/users/:id` | users.read | Search and profile, masked |
+| POST | `/admin/v1/users/:id/unmask` | users.unmask | Show phone, email or UPI ID, with a reason |
+| GET | `/admin/v1/users/:id/risk` · `/admin/v1/flags` | users.read | Risk and flags |
+| POST | `/admin/v1/flags/:id/review` | flags.review | Dismiss or action a flag |
+| POST | `/admin/v1/users/:id/karma-freeze` · `/status` | users.moderate | Freeze Karma, suspend |
+| POST | `/admin/v1/users/:id/leader` | users.grant_leader | Make or remove a community leader |
+| POST | `/admin/v1/users/:id/karma-adjustments` | karma.adjust | Manual Karma correction (owners) |
+| GET | `/admin/v1/disputes` | disputes.read | Disputes queue |
+| POST | `/admin/v1/disputes/:id/resolve` | disputes.resolve | Resolve a dispute |
+| POST | `/admin/v1/events/:id/cancel` | users.moderate | Cancel a community event |
+| GET/POST | `/admin/v1/tickets` | tickets.read / tickets.reply | Queue (soonest due first); log a WhatsApp, phone or email request |
+| GET | `/admin/v1/tickets/:id` | tickets.read | Ticket with messages and internal notes |
+| POST | `/admin/v1/tickets/:id/messages` | tickets.reply (resolve needs tickets.resolve) | Reply, internal note, change status |
+| GET | `/admin/v1/team` · POST `/team/invites` · DELETE `/team/invites/:id` | team.manage | Members and invites |
+| POST | `/admin/v1/team/:id/role` · `/team/:id/status` | team.manage | Change role, disable |
+| GET | `/admin/v1/audit` | audit.read | Audit log (owners) |
 
 ## A full job with curl
 

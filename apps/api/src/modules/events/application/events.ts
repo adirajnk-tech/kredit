@@ -12,7 +12,7 @@ import { newId } from '../../../shared/security/crypto.js';
 import { recordLocation } from '../../trust-safety/application/risk.js';
 import { checkInCode, EVENT_POLICY, eventKarmaFor, verifyCheckInCode } from '../domain/event.js';
 
-const canLead = (actor: Actor) => actor.roles.includes('leader') || actor.roles.includes('admin');
+const canLead = (actor: Actor) => actor.roles.includes('leader');
 
 export interface CreateEventInput {
   title: string;
@@ -247,9 +247,10 @@ export async function completeEvent(
   });
 }
 
-export async function cancelEvent(ctx: AppContext, actor: Actor, eventId: string) {
+/** The leader cancels, or staff cancel from the admin portal (pass `null` as the actor). */
+export async function cancelEvent(ctx: AppContext, actor: Actor | null, eventId: string) {
   const event = await loadEvent(ctx, eventId);
-  if (event.leaderId !== actor.userId && !actor.roles.includes('admin')) {
+  if (actor && event.leaderId !== actor.userId) {
     throw new ForbiddenError('Only the leader can cancel the event');
   }
   if (event.status !== 'scheduled')

@@ -12,3 +12,4 @@ An ADR records one significant technical decision: the context, the choice, and 
 | [0006](0006-authentication.md) | Firebase for sign-in, KREDIT-issued tokens for the API | Accepted |
 | [0007](0007-karma-as-append-only-ledger.md) | Karma as an append-only ledger computed on read | Accepted |
 | [0008](0008-layered-fraud-defence.md) | Layered, rule-based fraud defence with humans in the loop | Accepted |
+| [0009](0009-separate-admin-portal.md) | A separate, invite-only admin portal with its own accounts and 2FA | Accepted |

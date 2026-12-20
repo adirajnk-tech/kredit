@@ -92,10 +92,4 @@ describe('DemoApi plays the other person and enforces the same rules as the serv
     await api.checkIn('e-beach', 'KARMA1', event, 'out');
     expect((await api.getEvent('e-beach')).myAttendance?.checkedOutAt).not.toBeNull();
   });
-
-  it('computes risk tiers from flag severity', async () => {
-    expect((await api.getUserRisk('u-gps')).tier).toBe('hold');
-    expect((await api.getUserRisk('w-joseph')).tier).toBe('watch');
-    expect((await api.getUserRisk('nobody')).tier).toBe('clear');
-  });
 });

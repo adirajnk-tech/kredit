@@ -4,6 +4,8 @@ import { BusinessRuleError, ConflictError, NotFoundError } from '../../../shared
 import { newId } from '../../../shared/security/crypto.js';
 import { assertTransition, partyOf, TASK_POLICY } from '../../jobs/domain/task.js';
 import { recordReliabilityEvent } from '../../karma/application/karma.js';
+import type { StaffActor } from '../../staff/application/ports.js';
+import { requirePermission } from '../../staff/application/staff-auth.js';
 import type { DisputeKind, DisputeOutcome } from './ports.js';
 
 export async function raiseDispute(
@@ -42,10 +44,11 @@ export async function raiseDispute(
  */
 export async function resolveDispute(
   ctx: AppContext,
-  admin: Actor,
+  admin: StaffActor,
   disputeId: string,
   input: { outcome: DisputeOutcome; note: string; taskStatus: 'paid' | 'closed' | 'cancelled' },
 ) {
+  requirePermission(admin, 'disputes.resolve');
   const now = ctx.clock.now();
   return ctx.uow.run(async (repos) => {
     const dispute = await repos.disputes.findById(disputeId);
@@ -96,13 +99,14 @@ export async function resolveDispute(
     );
     const resolved = await repos.disputes.resolve(dispute.id, {
       outcome: input.outcome,
-      resolvedBy: admin.userId,
+      resolvedBy: admin.staffId,
       note: input.note,
       now,
     });
     await repos.audit.record({
       id: newId(),
-      actorId: admin.userId,
+      actorId: null,
+      staffId: admin.staffId,
       action: 'dispute.resolve',
       targetType: 'dispute',
       targetId: dispute.id,

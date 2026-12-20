@@ -58,9 +58,9 @@ The role-swap condition matters: a worker with five loyal villa customers forms 
 
 ## Review and reversal
 
-- `GET /v1/admin/users/:id/risk` shows the score, tier and every flag with details.
-- `POST /v1/admin/flags/:id/review` dismisses or actions a flag; dismissed flags stop counting.
-- `POST /v1/admin/users/:id/karma-freeze` unfreezes after review; `.../status` suspends for confirmed fraud.
+- Admin portal > person (`GET /admin/v1/users/:id/risk`) shows the score, tier and every flag with details.
+- Admin portal > Risk flags (`POST /admin/v1/flags/:id/review`) dismisses or actions a flag; dismissed flags stop counting.
+- `POST /admin/v1/users/:id/karma-freeze` unfreezes after review; `.../status` suspends for confirmed fraud.
 - Automatic holds are written to the audit log as `risk.auto_hold`.
 
 ## Tuning

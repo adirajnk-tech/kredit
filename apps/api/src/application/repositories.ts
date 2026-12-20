@@ -11,6 +11,13 @@ import type { CandidateFinder } from '../modules/matching/application/ports.js';
 import type { PaymentRepository } from '../modules/payments/application/ports.js';
 import type { RatingRepository } from '../modules/ratings/application/ports.js';
 import type {
+  OpsQueries,
+  StaffInviteRepository,
+  StaffRepository,
+  StaffSessionRepository,
+} from '../modules/staff/application/ports.js';
+import type { TicketRepository } from '../modules/support/application/ports.js';
+import type {
   AuditRepository,
   DisputeRepository,
   FlagRepository,
@@ -50,6 +57,11 @@ export interface Repositories {
   locations: LocationRepository;
   riskQueries: RiskQueries;
   events: EventRepository;
+  staff: StaffRepository;
+  staffInvites: StaffInviteRepository;
+  staffSessions: StaffSessionRepository;
+  opsQueries: OpsQueries;
+  tickets: TicketRepository;
 }
 
 /** Runs `work` inside one database transaction. Everything commits or nothing does. */

@@ -3,9 +3,11 @@ import type {
   IdentityVerifier,
 } from '../modules/identity/application/ports.js';
 import type { Notifier } from '../modules/notifications/application/ports.js';
+import type { StaffTokenService } from '../modules/staff/application/ports.js';
 import type { FileStorage } from '../modules/uploads/application/uploads.js';
 import type { Clock } from '../shared/domain/clock.js';
 import type { Role } from '../shared/domain/types.js';
+import type { FieldCipher } from '../shared/security/field-crypto.js';
 import type { Repositories, UnitOfWork } from './repositories.js';
 
 /** Everything a use case may depend on. Built once in the composition root (src/container.ts). */
@@ -19,6 +21,13 @@ export interface AppContext {
   tokens: AccessTokenService;
   notifier: Notifier;
   storage: FileStorage;
+  /** Admin portal: token service, column encryption and session policy. */
+  staff: {
+    tokens: StaffTokenService;
+    cipher: FieldCipher;
+    sessionTtlSeconds: number;
+    portalUrl: string;
+  };
   settings: {
     hashPepper: string;
     refreshTokenTtlDays: number;

@@ -19,7 +19,7 @@ sequenceDiagram
 
 | Rule | Value | Why |
 |---|---|---|
-| Who can create | `leader` or `admin` role (granted by an admin) | Accountability |
+| Who can create | `leader` role (granted from the admin portal) | Accountability |
 | Karma per person | 1 to 20, set by the leader | Small next to paid work |
 | Cap | 50 event Karma per person per 30 days | Events cannot outweigh paid jobs |
 | Check-in window | 30 minutes before start until 1 hour after end | Real attendance only |

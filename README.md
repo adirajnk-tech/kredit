@@ -8,7 +8,7 @@ Plumbers, cooks, cleaners, electricians and helpers do millions of jobs every da
 
 | | |
 |---|---|
-| **Status** | Pilot build: backend v0.2 (fraud engine, smarter matching, community events), app for Android, iOS and web, and a landing page |
+| **Status** | Pilot build: backend v0.3 (fraud engine, smarter matching, community events, support and DPDP requests), app for Android, iOS and web, landing page, and a separate invite-only admin portal |
 | **Try it** | Website and web app: `https://adirajnk-tech.github.io/kredit/` (demo mode until the live API is switched on) |
 | **Pilot** | North Goa (Panaji, Porvorim, Candolim, Calangute), plus a small Pune cohort |
 | **Cost to run** | ₹0 on free tiers (see [Deployment](docs/operations/deployment.md)) |
@@ -337,6 +337,7 @@ kredit/
 ├── apps/
 │   ├── landing/                  public landing page (what Karma is, download and open-app buttons)
 │   ├── mobile/                   the app for Android, iOS and web (Expo); see apps/mobile/README.md
+│   ├── admin/                    the invite-only admin portal (React + Vite), own URL; see apps/admin/README.md
 │   └── api/                      the backend service
 │       ├── src/
 │       │   ├── main.ts           process entry: config → database → server
@@ -416,7 +417,8 @@ Interactive docs run at **`/docs`** (Swagger UI) and the raw OpenAPI document at
 | Ratings and disputes | `POST/GET /v1/tasks/:id/ratings` · `POST /v1/tasks/:id/disputes` |
 | Events | `POST/GET /v1/events` · `GET /v1/events/mine` · `GET /v1/events/:id` · `POST …/join` · `POST …/leave` · `GET …/codes` · `POST …/check-in` · `POST …/complete` · `POST …/cancel` |
 | Uploads | `POST /v1/uploads` (signed URL for task photos) |
-| Admin | flags, user risk, disputes, Karma freeze, suspend, roles, Karma adjustments under `/v1/admin` |
+| Support | `POST/GET /v1/support/tickets` · help, grievances and DPDP data requests |
+| Admin portal | separate API under `/admin/v1`: invite-only staff accounts with 2FA, dashboard, people (masked), flags, disputes, support queue, team, audit log ([ADR 0009](docs/adr/0009-separate-admin-portal.md)) |
 | System | `GET /health/live` · `GET /health/ready` · cron-only `/internal/jobs/*` |
 
 Conventions (auth, errors, money, pagination, versioning) and the full table: [docs/api/README.md](docs/api/README.md).
@@ -456,6 +458,15 @@ scripts/build-site.sh / && npx serve site  # landing page + app as they are publ
 ```
 
 Point it at your local API with `EXPO_PUBLIC_API_URL=http://localhost:3000`. Details: [apps/mobile/README.md](apps/mobile/README.md).
+
+**The admin portal** (no Docker, no accounts; the API runs on an embedded database):
+
+```bash
+pnpm --filter @kredit/api dev:local        # API on http://localhost:3000, prints a one-time owner invite link
+pnpm --filter @kredit/admin dev            # portal on http://localhost:5174
+```
+
+Open the invite link, scan the QR with an authenticator app, choose a password. Details: [apps/admin/README.md](apps/admin/README.md).
 
 ---
 

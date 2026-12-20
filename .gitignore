@@ -29,3 +29,4 @@ apps/mobile/ios/
 expo-env.d.ts
 web-build/
 site/
+.local-db/

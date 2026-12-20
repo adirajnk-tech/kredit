@@ -39,7 +39,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/landing/**/*.css"],
+      "includes": ["apps/landing/**/*.css", "apps/admin/**/*.css"],
       "linter": {
         "rules": {
           "style": {

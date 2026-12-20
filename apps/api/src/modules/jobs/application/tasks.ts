@@ -26,8 +26,6 @@ import {
   type TaskStatus,
 } from '../domain/task.js';
 
-const isAdmin = (actor: Actor) => actor.roles.includes('admin');
-
 async function loadTask(ctx: AppContext, taskId: string) {
   const task = await ctx.repos.tasks.findById(taskId);
   if (!task) throw new NotFoundError('Task', taskId);
@@ -105,22 +103,18 @@ export async function postTask(ctx: AppContext, actor: Actor, input: PostTaskInp
   );
 }
 
-/** Task details, visible to the customer, the assigned worker, offered workers and admins. */
+/** Task details, visible to the customer, the assigned worker and offered workers. Staff use the admin portal. */
 export async function getTask(ctx: AppContext, actor: Actor, taskId: string) {
   const task = await loadTask(ctx, taskId);
   const party = partyOf(task, actor.userId);
   const offers = await ctx.repos.offers.listForTask(taskId);
   const offeredToActor = offers.some((o) => o.workerId === actor.userId);
-  if (party === 'none' && !offeredToActor && !isAdmin(actor))
-    throw new NotFoundError('Task', taskId);
+  if (party === 'none' && !offeredToActor) throw new NotFoundError('Task', taskId);
   const payment = await ctx.repos.payments.findByTaskId(taskId);
   return {
     task,
-    viewerRole: party === 'none' ? (offeredToActor ? 'offered_worker' : 'admin') : party,
-    offers:
-      party === 'customer' || isAdmin(actor)
-        ? offers
-        : offers.filter((o) => o.workerId === actor.userId),
+    viewerRole: party === 'none' ? 'offered_worker' : party,
+    offers: party === 'customer' ? offers : offers.filter((o) => o.workerId === actor.userId),
     payment,
   };
 }
