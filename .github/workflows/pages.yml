@@ -1,0 +1,49 @@
+name: Website
+
+# Publishes the landing page at https://<owner>.github.io/kredit/ and the web app at /kredit/app/.
+# Free for public repositories. Set the repository variable KREDIT_API_URL to point the app at the
+# live API; without it the app runs in labelled demo mode.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", "apps/landing/**", "scripts/build-site.sh", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @kredit/mobile...
+      - name: Build site
+        run: scripts/build-site.sh "/${{ github.event.repository.name }}"
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.KREDIT_API_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
