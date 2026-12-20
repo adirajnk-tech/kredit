@@ -53,7 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (isDemo) {
         await api.signIn('dev:demo', { fingerprint: deviceFingerprint(), platform });
         const name = globalThis.localStorage?.getItem('kredit.demoName');
-        if (name) await api.updateMe({ displayName: name });
+        if (name) await api.updateMe({ displayName: name, birthYear: 1995, confirmAdult: true });
       }
       const value = await refreshMe();
       if (value?.worker && !value.user.roles.includes('customer')) setMode('work');

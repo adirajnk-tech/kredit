@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { api, errorMessage, isDemo } from '@/api';
+import { isDemo } from '@/api';
+import { SosButton } from '@/components/SosButton';
 import {
   Avatar,
   Badge,
@@ -18,28 +18,15 @@ import { space } from '@/design/tokens';
 import { categoryName, useCategories } from '@/lib/categories';
 import { shortDate } from '@/lib/format';
 import { useMe, useSession } from '@/state/session';
-import { useToast } from '@/state/toast';
 
 const LANG = { en: 'English', hi: 'हिन्दी', kok: 'कोंकणी', mr: 'मराठी' } as const;
 
 export default function MeScreen() {
   const me = useMe();
   const { signOut } = useSession();
-  const toast = useToast();
   const categories = useCategories();
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const u = me.user;
   const w = me.worker;
-  const deleteAccount = async () => {
-    try {
-      await api.deleteAccount();
-      await signOut();
-      toast('Your account and personal data were deleted', 'info');
-      router.replace('/welcome');
-    } catch (e) {
-      toast(errorMessage(e), 'error');
-    }
-  };
   return (
     <Screen>
       <Card>
@@ -96,43 +83,44 @@ export default function MeScreen() {
         </Card>
       )}
 
-      <SectionTitle title="Privacy" />
-      <Card>
-        <Text variant="small" tone="soft">
-          KREDIT never asks for Aadhaar. Contacts are stored only as one-way codes. Your location is
-          used for matching and fraud checks and is deleted with your account. Karma is a reputation
-          score, not a credit score, and is never shared with lenders without your consent.
-        </Text>
-        <View style={{ marginTop: space.md, gap: space.sm }}>
-          {confirmDelete ? (
-            <Card tone="danger">
-              <Text variant="bodyStrong">Delete your account?</Text>
-              <Text variant="small" tone="soft">
-                Your name, number, profile and location history are erased. Past jobs stay for the
-                other person, without your name.
-              </Text>
-              <Row style={{ marginTop: space.sm }}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    title="Keep account"
-                    variant="secondary"
-                    onPress={() => setConfirmDelete(false)}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Delete" variant="danger" onPress={deleteAccount} />
-                </View>
-              </Row>
-            </Card>
-          ) : (
-            <Button
-              title="Delete my account"
-              variant="danger"
-              onPress={() => setConfirmDelete(true)}
-            />
-          )}
-        </View>
+      <SectionTitle title="Trust and safety" />
+      <Card onPress={() => router.push('/verification')} accessibilityLabel="Get verified">
+        <Row gap={space.md}>
+          <Text style={{ fontSize: 26 }}>🪪</Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Get verified</Text>
+            <Text variant="small" tone="soft">
+              Badges on your Karma card help customers pick you.
+            </Text>
+          </View>
+          <Text tone="muted">›</Text>
+        </Row>
       </Card>
+      <Card onPress={() => router.push('/privacy')} accessibilityLabel="Privacy and data">
+        <Row gap={space.md}>
+          <Text style={{ fontSize: 26 }}>🔒</Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Privacy and data</Text>
+            <Text variant="small" tone="soft">
+              Your choices, emergency contact, download or delete your data.
+            </Text>
+          </View>
+          <Text tone="muted">›</Text>
+        </Row>
+      </Card>
+      <Card onPress={() => router.push('/support')} accessibilityLabel="Help and requests">
+        <Row gap={space.md}>
+          <Text style={{ fontSize: 26 }}>💬</Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Help and requests</Text>
+            <Text variant="small" tone="soft">
+              Ask for help, report a problem, or make a data request.
+            </Text>
+          </View>
+          <Text tone="muted">›</Text>
+        </Row>
+      </Card>
+      <SosButton />
 
       <Button
         title="Help on WhatsApp"
@@ -148,7 +136,7 @@ export default function MeScreen() {
         }}
       />
       <Text variant="small" tone="muted" center>
-        KREDIT pilot {isDemo ? '· demo mode' : ''} · v0.1
+        KREDIT Goa pilot {isDemo ? '· demo mode' : ''} · v0.4
       </Text>
     </Screen>
   );

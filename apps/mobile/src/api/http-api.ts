@@ -115,6 +115,53 @@ export class HttpApi implements KreditApi {
     await this.tokens.clear();
   };
 
+  exportMyData = () => this.get<unknown>('/me/export');
+  setEmergencyContact: KreditApi['setEmergencyContact'] = (contact) =>
+    this.put('/me/emergency-contact', { contact });
+
+  sos: KreditApi['sos'] = (location, taskId) =>
+    this.post('/me/sos', {
+      lat: location.lat,
+      lng: location.lng,
+      accuracyM: location.accuracyM ?? null,
+      taskId: taskId ?? null,
+    });
+
+  getVerification: KreditApi['getVerification'] = () => this.get('/me/verification');
+  uploadPhoto: KreditApi['uploadPhoto'] = async (purpose, uri) => {
+    const file = await (await fetch(uri)).blob();
+    const contentType = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+      ? file.type
+      : 'image/jpeg';
+    const ticket = await this.post<{
+      uploadUrl: string;
+      headers: Record<string, string>;
+      publicUrl: string;
+    }>('/uploads', { purpose, contentType });
+    const put = await fetch(ticket.uploadUrl, {
+      method: 'PUT',
+      headers: { ...ticket.headers, 'content-type': contentType },
+      body: file,
+    });
+    if (!put.ok) throw new ApiError(put.status, 'UPLOAD_FAILED', 'Photo upload failed. Try again.');
+    return ticket.publicUrl;
+  };
+  submitSelfie: KreditApi['submitSelfie'] = (photoUrl) =>
+    this.post('/me/verification/selfie', { photoUrl });
+  submitPoliceCertificate: KreditApi['submitPoliceCertificate'] = (photoUrl, reference) =>
+    this.post('/me/verification/police', { photoUrl, reference: reference || null });
+  vouchFor: KreditApi['vouchFor'] = async (workerId) => {
+    await this.post(`/workers/${workerId}/vouch`);
+  };
+
+  listTickets: KreditApi['listTickets'] = () => this.items('/support/tickets');
+  getTicket: KreditApi['getTicket'] = (id) => this.get(`/support/tickets/${id}`);
+  openTicket: KreditApi['openTicket'] = (kind, subject, body) =>
+    this.post('/support/tickets', { kind, subject, body });
+  replyToTicket: KreditApi['replyToTicket'] = async (id, body) => {
+    await this.post(`/support/tickets/${id}/messages`, { body });
+  };
+
   listCategories: KreditApi['listCategories'] = () => this.items('/categories');
 
   postTask: KreditApi['postTask'] = (input) => this.post('/tasks', input);

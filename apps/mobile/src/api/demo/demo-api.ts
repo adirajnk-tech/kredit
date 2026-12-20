@@ -14,12 +14,17 @@ import type {
   Offer,
   Payment,
   Rating,
+  SupportTicket,
+  SupportTicketDetail,
   Task,
   TaskStatus,
+  TicketKind,
+  VerificationCheck,
   WorkerOffer,
   WorkerProfile,
 } from '../types';
 import categories from './categories.json';
+import { assessMessage } from './scam';
 import {
   EVENTS,
   INCOMING_OFFERS,
@@ -95,6 +100,9 @@ export class DemoApi implements KreditApi {
   private events: CommunityEvent[] = EVENTS.map((e) => ({ ...e }));
   private attendance = new Map<string, Attendance[]>();
   private frozen = new Set<string>();
+  private checks: VerificationCheck[] = [];
+  private tickets: SupportTicketDetail[] = [];
+  private emergency: { name: string; phone: string } | null = null;
 
   constructor() {
     for (const t of MY_TASKS) {
@@ -306,8 +314,12 @@ export class DemoApi implements KreditApi {
     if (!this.signedIn) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in first');
     return this.delay({ user: this.me, worker: this.worker, consents: this.consents }, 120);
   }
-  async updateMe(patch: Partial<Me>) {
-    this.me = { ...this.me, ...patch };
+  async updateMe(patch: Parameters<KreditApi['updateMe']>[0]) {
+    const { confirmAdult, ...rest } = patch;
+    if (confirmAdult && rest.birthYear && new Date().getFullYear() - rest.birthYear < 18) {
+      throw rule('under_18', 'KREDIT is for people aged 18 and over');
+    }
+    this.me = { ...this.me, ...rest, ...(confirmAdult ? { adultConfirmed: true } : {}) };
     return this.delay(this.me);
   }
   async upsertWorkerProfile(input: Partial<WorkerProfile>) {
@@ -332,6 +344,145 @@ export class DemoApi implements KreditApi {
   }
   async deleteAccount() {
     this.signedIn = false;
+  }
+  async exportMyData() {
+    return this.delay({
+      exportedAt: iso(),
+      format: 'kredit-export-v1',
+      note: 'Demo data only',
+      account: this.me,
+      workerProfile: this.worker,
+      consents: this.consents,
+      karmaHistory: this.karmaEvents,
+      tasks: [...this.jobs.values()].map((j) => j.task),
+      supportRequests: this.tickets.map(({ messages: _m, ...t }) => t),
+      verificationChecks: this.checks,
+    });
+  }
+  async setEmergencyContact(contact: { name: string; phone: string } | null) {
+    if (contact) {
+      const digits = contact.phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+      if (!/^[6-9]\d{9}$/.test(digits)) {
+        throw new ApiError(400, 'VALIDATION_FAILED', 'Enter a valid Indian mobile number');
+      }
+      this.emergency = { name: contact.name.trim(), phone: `+91${digits}` };
+    } else this.emergency = null;
+    this.me = {
+      ...this.me,
+      emergencyContactName: this.emergency?.name ?? null,
+      hasEmergencyContact: !!this.emergency,
+    };
+    return this.delay(this.emergency ?? { name: null, phone: null });
+  }
+
+  // Safety
+  async sos(location: { lat: number; lng: number }, _taskId?: string) {
+    const map = `https://maps.google.com/?q=${location.lat.toFixed(5)},${location.lng.toFixed(5)}`;
+    const ticket = await this.openTicket('safety', 'SOS alert', `SOS pressed. Location: ${map}`);
+    return this.delay({
+      reference: ticket.reference,
+      emergencyNumbers: [
+        { label: 'Police, fire, ambulance', number: '112' },
+        { label: 'Ambulance', number: '108' },
+        { label: 'Women helpline', number: '1091' },
+      ],
+      emergencyContact: this.emergency,
+      shareMessage: `I need help. This is my location: ${map} (sent from KREDIT SOS)`,
+    });
+  }
+
+  // Verification
+  async getVerification() {
+    const live = (k: VerificationCheck['kind']) =>
+      this.checks.some((c) => c.kind === k && c.status === 'approved');
+    const badges: ('phone' | 'selfie' | 'police')[] = ['phone'];
+    if (live('selfie')) badges.push('selfie');
+    if (live('police')) badges.push('police');
+    const verified = badges.length > 1;
+    return this.delay({
+      level: live('police') ? 3 : live('selfie') ? 1 : 0,
+      badges,
+      checks: this.checks,
+      vouches: { received: 1, needed: 3 },
+      jobsLeftBeforeCheck: verified ? null : 2,
+    });
+  }
+  async uploadPhoto(_purpose: string, uri: string) {
+    return this.delay(uri, 400);
+  }
+  private submitCheck(kind: 'selfie' | 'police', reference: string | null) {
+    if (this.checks.some((c) => c.kind === kind && c.status === 'pending')) {
+      throw new ApiError(409, 'CONFLICT', 'This is already waiting for review');
+    }
+    const check: VerificationCheck = {
+      id: id('check'),
+      kind,
+      status: 'pending',
+      reference,
+      note: null,
+      submittedAt: iso(),
+      reviewedAt: null,
+      expiresAt: null,
+    };
+    this.checks.push(check);
+    // The demo "team" approves after a short wait so the whole flow can be seen.
+    setTimeout(() => {
+      check.status = 'approved';
+      check.reviewedAt = iso();
+    }, DEMO_DELAY_MS * 2);
+    return this.delay(check);
+  }
+  async submitSelfie(_photoUrl: string) {
+    return this.submitCheck('selfie', null);
+  }
+  async submitPoliceCertificate(_photoUrl: string, reference?: string) {
+    return this.submitCheck('police', reference?.trim() || null);
+  }
+  async vouchFor(_workerId: string) {
+    throw rule('cannot_vouch_yet', 'You can vouch once you have 100 Karma and 3 paid jobs');
+  }
+
+  // Support
+  async listTickets() {
+    return this.delay(this.tickets.map(({ messages: _m, ...t }) => t as SupportTicket));
+  }
+  async getTicket(ticketId: string) {
+    const t = this.tickets.find((x) => x.id === ticketId);
+    if (!t) throw notFound('Request');
+    return this.delay(t);
+  }
+  async openTicket(kind: TicketKind, subject: string, body: string) {
+    const now = Date.now();
+    const days =
+      kind === 'safety' ? 1 : kind === 'help' ? 3 : kind === 'consent_withdrawal' ? 7 : 30;
+    const ticket: SupportTicketDetail = {
+      id: id('ticket'),
+      reference: `KR-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      kind,
+      subject,
+      status: 'open',
+      dueAt: iso(new Date(now + days * 86_400_000)),
+      createdAt: iso(),
+      resolvedAt: null,
+      messages: [{ id: id('tm'), fromKredit: false, body, createdAt: iso() }],
+    };
+    this.tickets.unshift(ticket);
+    setTimeout(() => {
+      ticket.messages.push({
+        id: id('tm'),
+        fromKredit: true,
+        body: 'Thanks, we got this. A KREDIT team member in Goa will reply here soon. (demo)',
+        createdAt: iso(),
+      });
+    }, DEMO_DELAY_MS);
+    const { messages: _m, ...summary } = ticket;
+    return this.delay(summary as SupportTicket);
+  }
+  async replyToTicket(ticketId: string, body: string) {
+    const t = this.tickets.find((x) => x.id === ticketId);
+    if (!t) throw notFound('Request');
+    t.messages.push({ id: id('tm'), fromKredit: false, body, createdAt: iso() });
+    await this.delay(null, 100);
   }
 
   async listCategories() {
@@ -525,7 +676,14 @@ export class DemoApi implements KreditApi {
   }
   async sendMessage(taskId: string, body: string) {
     const job = this.job(taskId);
-    const msg: Message = { id: id('m'), taskId, senderId: ME_ID, body, createdAt: iso() };
+    const msg: Message = {
+      id: id('m'),
+      taskId,
+      senderId: ME_ID,
+      body,
+      warning: assessMessage(body, { jobCodeContext: true }).warning,
+      createdAt: iso(),
+    };
     job.messages.push(msg);
     const other = job.task.customerId === ME_ID ? job.task.assignedWorkerId : job.task.customerId;
     if (other) setTimeout(() => this.say(job, other, 'Okay, noted 👍'), 1500);
@@ -681,6 +839,7 @@ export class DemoApi implements KreditApi {
         skills: this.worker.skills,
         memberSince: p.memberSince,
         karma: { score: k.score, band: k.band, underReview: false },
+        verification: { level: 0, badges: ['phone' as const] },
         passport: { ...p },
         shareUrl: `https://kredit.app/w/${userId}`,
         recentRatings: RECENT_RATINGS,
@@ -697,6 +856,10 @@ export class DemoApi implements KreditApi {
       skills: w.skills,
       memberSince: w.memberSince,
       karma: { score: w.karma, band: bandFor(w.karma), underReview: !!w.onWatch },
+      verification:
+        w.karma >= 300
+          ? { level: 2, badges: ['phone' as const, 'selfie' as const, 'id_seen' as const] }
+          : { level: 1, badges: ['phone' as const, 'selfie' as const] },
       passport: {
         lifetimePaidJobs: w.lifetimePaidJobs,
         paidJobsLast7d: w.paidJobsLast7d,

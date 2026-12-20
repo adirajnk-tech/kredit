@@ -4,6 +4,7 @@ import type {
   Consent,
   DeviceLocation,
   Dispute,
+  EmergencyContact,
   EventCodes,
   EventDetail,
   GeoPoint,
@@ -23,9 +24,15 @@ import type {
   PublicWorkerCard,
   Rating,
   Session,
+  SosResult,
   SuggestedWorker,
+  SupportTicket,
+  SupportTicketDetail,
   Task,
   TaskDetail,
+  TicketKind,
+  VerificationCheck,
+  VerificationState,
   WorkerOffer,
   WorkerProfile,
 } from './types';
@@ -47,7 +54,13 @@ export interface KreditApi {
 
   // Me
   getMe(): Promise<MeResponse>;
-  updateMe(patch: { displayName?: string; language?: Language; area?: string | null }): Promise<Me>;
+  updateMe(patch: {
+    displayName?: string;
+    language?: Language;
+    area?: string | null;
+    birthYear?: number;
+    confirmAdult?: true;
+  }): Promise<Me>;
   upsertWorkerProfile(input: {
     headline?: string | null;
     skills?: string[];
@@ -60,6 +73,29 @@ export interface KreditApi {
   recordConsent(purpose: Consent['purpose'], granted: boolean, version: string): Promise<void>;
   syncContacts(phones: string[]): Promise<{ stored: number }>;
   deleteAccount(): Promise<void>;
+  /** A copy of everything KREDIT holds about me, as JSON (right to access). */
+  exportMyData(): Promise<unknown>;
+  setEmergencyContact(contact: { name: string; phone: string } | null): Promise<EmergencyContact>;
+
+  // Safety
+  sos(location: DeviceLocation, taskId?: string): Promise<SosResult>;
+
+  // Verification
+  getVerification(): Promise<VerificationState>;
+  /** Uploads a photo (camera URI or blob URL) and returns its storage URL. */
+  uploadPhoto(
+    purpose: 'task_photo' | 'profile_photo' | 'verification',
+    uri: string,
+  ): Promise<string>;
+  submitSelfie(photoUrl: string): Promise<VerificationCheck>;
+  submitPoliceCertificate(photoUrl: string, reference?: string): Promise<VerificationCheck>;
+  vouchFor(workerId: string): Promise<void>;
+
+  // Support and data requests
+  listTickets(): Promise<SupportTicket[]>;
+  getTicket(id: string): Promise<SupportTicketDetail>;
+  openTicket(kind: TicketKind, subject: string, body: string): Promise<SupportTicket>;
+  replyToTicket(id: string, body: string): Promise<void>;
 
   // Catalog
   listCategories(): Promise<Category[]>;

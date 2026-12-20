@@ -92,4 +92,39 @@ describe('DemoApi plays the other person and enforces the same rules as the serv
     await api.checkIn('e-beach', 'KARMA1', event, 'out');
     expect((await api.getEvent('e-beach')).myAttendance?.checkedOutAt).not.toBeNull();
   });
+
+  it('runs the trust and safety flows: 18+, selfie check, SOS and data requests', async () => {
+    expect(await rule(api.updateMe({ birthYear: 2015, confirmAdult: true }))).toBe('under_18');
+    const me = await api.updateMe({ birthYear: 1990, confirmAdult: true });
+    expect(me.adultConfirmed).toBe(true);
+
+    expect((await api.getVerification()).level).toBe(0);
+    await api.submitSelfie(await api.uploadPhoto('verification', 'blob:selfie'));
+    expect(await rule(api.submitSelfie('blob:again'))).toBe('CONFLICT');
+    await wait(6000);
+    const verified = await api.getVerification();
+    expect(verified.badges).toContain('selfie');
+    expect(verified.jobsLeftBeforeCheck).toBeNull();
+
+    expect(await rule(api.setEmergencyContact({ name: 'Aai', phone: '123' }))).toBe(
+      'VALIDATION_FAILED',
+    );
+    await api.setEmergencyContact({ name: 'Aai', phone: '98220 12345' });
+    const sos = await api.sos({ lat: 15.49, lng: 73.82 });
+    expect(sos.emergencyNumbers[0]!.number).toBe('112');
+    expect(sos.emergencyContact?.phone).toBe('+919822012345');
+    const tickets = await api.listTickets();
+    expect(tickets[0]!.kind).toBe('safety');
+
+    const exported = (await api.exportMyData()) as { format: string };
+    expect(exported.format).toBe('kredit-export-v1');
+  });
+
+  it('adds a safety tip to scam-like chat messages', async () => {
+    const [task] = await api.listTasks('customer');
+    const msg = await api.sendMessage(task!.id, 'Send Rs 500 advance first');
+    expect(msg.warning).toMatch(/never asks you to pay/i);
+    const ok = await api.sendMessage(task!.id, 'See you at 10');
+    expect(ok.warning).toBeNull();
+  });
 });

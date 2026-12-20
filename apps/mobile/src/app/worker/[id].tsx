@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, Share, View } from 'react-native';
-import { api } from '@/api';
+import { api, errorMessage } from '@/api';
 import { BandBadge, KarmaRing } from '@/components/KarmaRing';
 import {
   Avatar,
@@ -18,6 +18,8 @@ import {
 import { color, space } from '@/design/tokens';
 import { categoryIcon, categoryName, useCategories } from '@/lib/categories';
 import { relative, shortDate } from '@/lib/format';
+import { BADGE_LABEL } from '@/lib/verification';
+import { useSession } from '@/state/session';
 import { useToast } from '@/state/toast';
 import { useAsync } from '@/state/use-async';
 
@@ -26,6 +28,7 @@ export default function WorkerCard() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const categories = useCategories();
   const toast = useToast();
+  const { me } = useSession();
   const card = useAsync(() => api.getPublicWorker(id), [id]);
   if (card.loading && !card.data) return <Loading />;
   if (!card.data)
@@ -62,6 +65,13 @@ export default function WorkerCard() {
         </Row>
         <KarmaRing score={w.karma.score} band={w.karma.band} size={140} />
         {w.karma.underReview ? <Badge label="Some activity under review" tone="warning" /> : null}
+        {w.verification ? (
+          <Row wrap gap={space.xs} style={{ justifyContent: 'center' }}>
+            {w.verification.badges.map((b) => (
+              <Badge key={b} label={BADGE_LABEL[b]} tone="success" />
+            ))}
+          </Row>
+        ) : null}
         <Row style={{ alignSelf: 'stretch', marginTop: space.sm }}>
           {[
             [String(w.passport.lifetimePaidJobs), 'paid jobs'],
@@ -109,6 +119,21 @@ export default function WorkerCard() {
         </Card>
       ))}
       <Button title="Share Karma card" variant="secondary" onPress={share} />
+      {me && me.user.id !== w.userId ? (
+        <Button
+          title="I know this worker · vouch"
+          variant="ghost"
+          onPress={async () => {
+            try {
+              await api.vouchFor(w.userId);
+              toast('Thank you. Your vouch now shows on their card.', 'success');
+            } catch (e) {
+              toast(errorMessage(e), 'error');
+            }
+          }}
+          accessibilityHint="A promise that they do honest work. If they break trust you lose a little Karma."
+        />
+      ) : null}
       <Text variant="small" tone="muted" center style={{ color: color.inkMuted }}>
         Karma is a reputation score from verified paid jobs. It is not a credit score.
       </Text>
