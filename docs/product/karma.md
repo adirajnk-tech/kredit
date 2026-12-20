@@ -21,6 +21,7 @@ flowchart LR
     NS["Customer reports no-show"] --> N["-15 no_show"]
     D["Admin resolves dispute"] -->|party at fault| DL["-25 dispute"]
     A["Admin adjustment"] --> AA["± up to 200<br/>admin_adjustment"]
+    EV["Leader completes a community event"] --> EK["+1 to 20 event<br/>capped 50 per 30 days"]
 ```
 
 ## Points for a job
@@ -79,8 +80,10 @@ Computed from confirmed payments and ratings: lifetime paid jobs, lifetime earni
 3. Update this page.
 4. Note it in the pull request: past events keep their stored points (the ledger is history); only new events use the new weights.
 
-## Planned (not in 0.1)
+## Fraud defence
 
-- Nightly ring detection: small groups of accounts with most of their jobs inside the group get frozen for review.
-- Community event Karma as a separate, capped line.
+Karma rules make faking expensive; the risk engine catches what gets through (GPS spoofing, too-fast jobs, collusion rings) and puts accounts on hold for review. See [fraud-and-risk.md](fraud-and-risk.md).
+
+## Planned
+
 - `karma_snapshots` cache when read volume needs it.

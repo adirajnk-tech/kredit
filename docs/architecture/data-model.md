@@ -80,7 +80,43 @@ erDiagram
     tasks ||--o{ task_offers : has
     tasks ||--o| payments : has
     tasks ||--o{ ratings : has
+    events {
+        uuid id PK
+        uuid leader_id FK
+        timestamptz starts_at
+        int capacity
+        int karma_per_person
+        text status
+    }
+    event_attendance {
+        uuid event_id FK
+        uuid user_id FK
+        timestamptz checked_in_at
+        timestamptz checked_out_at
+        real karma_awarded
+    }
+    flags {
+        uuid id PK
+        uuid user_id FK
+        text rule
+        text severity
+        uuid source_id
+        text status
+    }
+    location_pings {
+        uuid id PK
+        uuid user_id FK
+        text source
+        float lat
+        float lng
+        bool mocked
+    }
     users ||--o{ karma_events : earns
+    users ||--o{ events : leads
+    events ||--o{ event_attendance : has
+    users ||--o{ event_attendance : attends
+    users ||--o{ flags : "flagged by"
+    users ||--o{ location_pings : reports
 ```
 
 ## Tables
@@ -94,14 +130,17 @@ erDiagram
 | `contact_hashes` | users | Keyed hashes of a user's contacts | PK (owner, hash) |
 | `sessions` | identity | Refresh-token sessions with rotation families | unique token hash |
 | `categories` | catalog | Service categories with names per language | |
-| `tasks` | jobs | Jobs and their state | status check; budget > 0 |
+| `tasks` | jobs | Jobs and their state, start and finish distance, photo URLs | status check; budget > 0 |
 | `task_offers` | jobs | Offers to workers | unique (task, worker); status check |
 | `task_messages` | jobs | Task chat | |
 | `payments` | payments | UPI payment records | one per task; unique UTR |
 | `ratings` | ratings | Two-sided ratings | unique (task, rater); stars 1..5 |
 | `karma_events` | karma | Append-only Karma ledger | source check; index (user, time) |
 | `disputes` | trust-safety | Dispute cases | kind, status, outcome checks |
-| `flags` | trust-safety | Fraud signals for review | status check |
+| `flags` | trust-safety | Fraud signals with severity (`low`/`medium`/`high`) and the record that caused them | status and severity checks; index (user, rule, source) for de-duplication |
+| `location_pings` | trust-safety | Device locations reported at availability, task start/finish and event check-in, with accuracy and mock flag | source check; index (user, time) |
+| `events` | events | Community events (clean-ups, drives) with place, time window, capacity and Karma per person | status check; capacity 1..500; Karma 1..20 |
+| `event_attendance` | events | Who joined, checked in and out, and the Karma awarded | unique (event, user) |
 | `audit_log` | trust-safety | Every admin action | |
 
 ## Retention and deletion
@@ -112,5 +151,7 @@ erDiagram
 | Worker profile (incl. UPI ID) | While the account exists | Deleted |
 | Contact hashes | Until consent is withdrawn | Deleted |
 | Sessions | Until expiry or revocation | Revoked |
+| Location pings | While the account exists (used only for fraud checks) | Deleted |
+| Event attendance | Indefinitely (Karma history depends on it) | Kept with the pseudonymous user id only |
 | Tasks, payments, ratings, Karma events | Indefinitely (other users' histories depend on them) | Kept with the pseudonymous user id only |
 | Audit log | Indefinitely | Kept |

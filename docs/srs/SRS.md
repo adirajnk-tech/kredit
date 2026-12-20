@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software Requirements Specification (SRS) |
-| Product | KREDIT backend, release 0.1 (pilot) |
+| Product | KREDIT backend, release 0.2 (pilot) |
 | Structure | Based on ISO/IEC/IEEE 29148:2018 |
 | Status | Baseline for the pilot. Changes go through pull requests. |
 | Last updated | 2026-12-20 |
@@ -17,7 +17,7 @@
 5. [External interfaces](#5-external-interfaces)
 6. [Data requirements](#6-data-requirements)
 7. [Constraints and compliance](#7-constraints-and-compliance)
-8. [Out of scope for release 0.1](#8-out-of-scope-for-release-01)
+8. [Out of scope for release 0.2](#8-out-of-scope-for-release-02)
 9. [Traceability](#9-traceability)
 10. [Open questions](#10-open-questions)
 
@@ -33,7 +33,7 @@ This document states what the KREDIT backend must do and how well it must do it.
 
 KREDIT is a trust and reputation platform for India's informal workforce. Customers post local service jobs, find nearby workers ranked by reputation, and pay them directly by UPI. Every verified paid job builds the worker's **Karma** (a 30-day reputation score) and **Work Passport** (a permanent job history).
 
-Release 0.1 is the backend API for a free pilot in North Goa, with a smaller cohort in Pune. The mobile and web apps are a later release and consume this API.
+Release 0.2 is the backend API for a free pilot in North Goa, with a smaller cohort in Pune. The mobile and web apps are a later release and consume this API.
 
 ### 1.3 Definitions
 
@@ -42,7 +42,7 @@ Release 0.1 is the backend API for a free pilot in North Goa, with a smaller coh
 | Customer | A person who posts a task and pays for it |
 | Worker | A person who performs tasks; has a worker profile |
 | Admin | KREDIT staff who review disputes and fraud flags |
-| Leader | Community leader role, reserved for the events feature (not in 0.1) |
+| Leader | Community leader who runs events (clean-ups, drives) and checks people in with rotating QR codes |
 | Task | A job posted by a customer |
 | Offer | A task sent to one worker, valid for 15 minutes |
 | Karma | Score 0 to 1,000 computed from the last 30 days of ledger events |
@@ -112,7 +112,7 @@ The backend is a single service with a versioned REST API. It never moves money:
 
 ## 3. Functional requirements
 
-Priority: **M** = must for 0.1, **S** = should, **C** = could. Status ✅ = implemented and tested in 0.1.
+Priority: **M** = must, **S** = should, **C** = could. Status ✅ = implemented and tested (0.1 unless marked 0.2).
 
 ### 3.1 Identity and sessions (`identity` module)
 
@@ -153,8 +153,8 @@ Priority: **M** = must for 0.1, **S** = should, **C** = could. Status ✅ = impl
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
 | FR-JOB-01 | A customer shall post a task with category, title, description, location, address, budget (₹50 to ₹1,00,000) and time (up to 30 days ahead). | M | ✅ |
-| FR-JOB-02 | The system shall suggest available workers within their own radius (and at most 10 km) who have the task's skill, ranked by the matching formula. | M | ✅ |
-| FR-JOB-03 | Suspended, deleted or Karma-frozen workers shall not be suggested. | M | ✅ |
+| FR-JOB-02 | The system shall suggest available workers within their own radius (and at most 10 km) who have the task's skill, ranked by the matching formula (v2: Karma, quality as an upper confidence bound of the 4–5★ share, reliability, trust link, freshness, nearness), and return each worker's score breakdown. | M | ✅ 0.2 |
+| FR-JOB-03 | Suspended, deleted, Karma-frozen or risk-hold workers shall not be suggested; workers on risk watch shall be ranked lower. | M | ✅ 0.2 |
 | FR-JOB-04 | One of the top 5 suggestions shall be reserved for a new worker (fewer than 5 paid jobs) when one is eligible. | S | ✅ |
 | FR-JOB-05 | A customer shall offer the task to up to 3 eligible workers at a time; offers expire after 15 minutes. | M | ✅ |
 | FR-JOB-06 | Before accepting, a worker shall see only an approximate task location (about 1 km). | M | ✅ |
@@ -166,6 +166,8 @@ Priority: **M** = must for 0.1, **S** = should, **C** = could. Status ✅ = impl
 | FR-JOB-12 | After 5 wrong codes the task shall refuse further attempts. | M | ✅ |
 | FR-JOB-13 | The customer shall report a no-show from 30 minutes after the scheduled time; the worker loses Karma and the task reopens. | M | ✅ |
 | FR-JOB-14 | Customer and assigned worker shall exchange text messages per task without sharing phone numbers. | S | ✅ (polling) |
+| FR-JOB-16 | A worker shall see a customer's reputation (Bayesian average of worker ratings) on each offer. | S | ✅ 0.2 |
+| FR-JOB-17 | A task may carry up to 6 photos, accepted only from KREDIT's own storage. | S | ✅ 0.2 |
 | FR-JOB-15 | Task status changes shall follow the state machine in [task-lifecycle.md](../product/task-lifecycle.md). | M | ✅ |
 
 ### 3.5 Payments (`payments` module)
@@ -211,13 +213,49 @@ Priority: **M** = must for 0.1, **S** = should, **C** = could. Status ✅ = impl
 | FR-ADM-04 | Every admin action shall be written to the audit log with actor, target and details. | M | ✅ |
 | FR-ADM-05 | Only users with the `admin` role shall reach admin endpoints. | M | ✅ |
 
-### 3.9 System (`system` module)
+### 3.9 Fraud and risk (`trust-safety` module, release 0.2)
+
+Design in [fraud-and-risk.md](../product/fraud-and-risk.md) and [ADR 0008](../adr/0008-layered-fraud-defence.md).
+
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| FR-RSK-01 | The system shall record device locations at availability, location updates, task start and finish, and event check-in. | M | ✅ 0.2 |
+| FR-RSK-02 | It shall flag impossible travel (over 120 km/h for more than 2 km) and mock-location reports as high severity. | M | ✅ 0.2 |
+| FR-RSK-03 | It shall flag a start more than 1 km from the task, a job of ₹500 or more finished in under 5 minutes, a recorded amount far from the budget, and a burst of jobs from a new account. | M | ✅ 0.2 |
+| FR-RSK-04 | Each user shall have a risk tier from open flags (low 1, medium 3, high 6): clear, watch (3+) or hold (6+). Hold shall freeze Karma automatically and write to the audit log. | M | ✅ 0.2 |
+| FR-RSK-05 | The same rule on the same record shall flag a user only once. | M | ✅ 0.2 |
+| FR-RSK-06 | A nightly job shall find collusion rings (closed groups of 3 to 8 users who hire each other) and reciprocal hiring pairs. | M | ✅ 0.2 |
+| FR-RSK-07 | A nightly job shall flag job volume spikes (z-score 3 or more against the user's own history, at least 6 jobs that day). | S | ✅ 0.2 |
+| FR-RSK-08 | An admin shall see a user's risk tier, flags and recent location trail, and dismiss flags or unfreeze. | M | ✅ 0.2 |
+| FR-RSK-09 | Location pings shall be deleted when the account is deleted. | M | ✅ 0.2 |
+
+### 3.10 Community events (`events` module, release 0.2)
+
+Design in [community-events.md](../product/community-events.md).
+
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| FR-EVT-01 | A user with the `leader` or `admin` role shall create an event with place, time, capacity (1 to 500) and Karma per person (1 to 20). | M | ✅ 0.2 |
+| FR-EVT-02 | Users shall join until capacity; the leader cannot join their own event. | M | ✅ 0.2 |
+| FR-EVT-03 | The leader shall show rotating QR codes (new every 60 seconds; separate for check-in and check-out). | M | ✅ 0.2 |
+| FR-EVT-04 | Check-in shall require a valid current code, GPS within 200 m, and a time from 30 minutes before start to 1 hour after end. | M | ✅ 0.2 |
+| FR-EVT-05 | On completion, only attendees who checked in and out earn Karma, capped at 50 event Karma per 30 days. | M | ✅ 0.2 |
+
+### 3.11 Notifications and uploads (release 0.2)
+
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| FR-NTF-01 | The system shall notify workers of new offers and customers of acceptance, completion and payment, only after the change is saved. | S | ✅ 0.2 (logged until push is configured) |
+| FR-UPL-01 | The system shall issue short-lived signed upload URLs for task photos when storage is configured, and refuse with `uploads_disabled` otherwise. | S | ✅ 0.2 |
+
+### 3.12 System (`system` module)
 
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
 | FR-SYS-01 | The service shall expose liveness and readiness (database) checks. | M | ✅ |
 | FR-SYS-02 | A secret-protected endpoint shall expire stale offers, called by a scheduler. | M | ✅ |
 | FR-SYS-03 | The service shall publish an OpenAPI 3 document and interactive docs. | M | ✅ |
+| FR-SYS-04 | Secret-protected endpoints shall run the nightly collusion and volume sweeps. | M | ✅ 0.2 |
 
 ---
 
@@ -245,7 +283,9 @@ Priority: **M** = must for 0.1, **S** = should, **C** = could. Status ✅ = impl
 - **REST API**: JSON over HTTPS, versioned under `/v1`. Conventions in [docs/api/README.md](../api/README.md).
 - **Firebase Auth**: RS256 ID tokens verified against Google's published keys. No Firebase Admin credentials are needed.
 - **UPI**: outbound `upi://pay` links only; no callbacks.
-- **Scheduler**: `POST /internal/jobs/expire-offers` with header `x-cron-secret`.
+- **Scheduler**: `POST /internal/jobs/{expire-offers,detect-collusion,detect-volume-anomalies}` with header `x-cron-secret`.
+- **Expo Push** (optional): `https://exp.host/--/api/v2/push/send`.
+- **Supabase Storage** (optional): signed upload URLs for task photos.
 
 ---
 
@@ -263,7 +303,7 @@ The logical model, all tables and retention rules are in [data-model.md](../arch
 
 | Topic | Rule | Design response |
 |---|---|---|
-| Credit information | Credit information business needs RBI registration (CICRA 2005) | Karma is a reputation score; no sharing with lenders in 0.1 ([ADR 0005](../adr/0005-karma-is-reputation-not-credit.md)) |
+| Credit information | Credit information business needs RBI registration (CICRA 2005) | Karma is a reputation score; no sharing with lenders in the pilot ([ADR 0005](../adr/0005-karma-is-reputation-not-credit.md)) |
 | DPDP Act 2023 / Rules 2025 | Consent, purpose limitation, erasure, breach response | Consent ledger, hashed contacts, deletion endpoint, data in India region |
 | Children | Verifiable parental consent for under-18s | App will restrict sign-up to 18+ (client and terms) |
 | Aadhaar | Restrictions on collection and storage | Not collected |
@@ -272,9 +312,9 @@ The logical model, all tables and retention rules are in [data-model.md](../arch
 
 ---
 
-## 8. Out of scope for release 0.1
+## 8. Out of scope for release 0.2
 
-Gateway payments and payouts, community events and QR check-in, push notifications, image uploads, realtime chat, ring detection batch job, bank or NBFC data sharing, gated-community Trust API, subscriptions, ride sharing. See [roadmap](../roadmap.md).
+Gateway payments and payouts, realtime chat, selfie or face verification, bank or NBFC data sharing, gated-community Trust API, subscriptions, ride sharing. See [roadmap](../roadmap.md).
 
 ---
 
@@ -289,6 +329,9 @@ Gateway payments and payouts, community events and QR check-in, push notificatio
 | FR-RAT | `modules/ratings` | `job-lifecycle.test.ts` |
 | FR-KAR | `modules/karma` | `karma/domain/karma-engine.test.ts`, `job-lifecycle.test.ts`, `trust-and-safety.test.ts` |
 | FR-ADM | `modules/trust-safety` | `trust-and-safety.test.ts` |
+| FR-RSK | `modules/trust-safety` | `trust-safety/domain/risk.test.ts`, `risk-and-events.test.ts` |
+| FR-EVT | `modules/events` | `events/domain/event.test.ts`, `risk-and-events.test.ts` |
+| FR-NTF, FR-UPL | `modules/notifications`, `modules/uploads` | `risk-and-events.test.ts` |
 | FR-SYS | `modules/system`, `app.ts` | `trust-and-safety.test.ts` (system endpoints) |
 
 ---
@@ -299,5 +342,5 @@ Gateway payments and payouts, community events and QR check-in, push notificatio
 |---|---|---|---|
 | Q-1 | KREDIT fee model for the pilot (free, or a percentage later)? | Founders | Payments |
 | Q-2 | When a registered business exists, move to Razorpay Route? | Founders | FR-PAY-05 |
-| Q-3 | Should customers also see a customer reputation (from worker ratings) in matching? | Product | Ratings |
+| Q-3 | ~~Should workers see a customer reputation?~~ Yes, done in 0.2 (FR-JOB-16). | Product | Ratings |
 | Q-4 | Final weights for matching after pilot data | Product | FR-JOB-02 |

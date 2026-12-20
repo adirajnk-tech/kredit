@@ -50,11 +50,14 @@ This is engineering documentation, not legal advice. Have a lawyer review the pr
 | Threat | Example | Mitigation |
 |---|---|---|
 | Spoofing | Fake sign-in token | Signature and audience verification; dev login impossible in production |
-| Spoofing | Worker claims to be on site | Customer-held start code plus GPS distance |
-| Tampering | Inflating own Karma | Server-only ledger writes, anti-gaming weights, flags, freeze |
+| Spoofing | Worker claims to be on site | Customer-held start code plus GPS distance; far-start, mock-location and impossible-travel rules ([fraud-and-risk.md](../product/fraud-and-risk.md)) |
+| Spoofing | Event attendance by a friend | Rotating 60-second QR codes plus GPS within 200 m |
+| Tampering | Inflating own Karma | Server-only ledger writes, anti-gaming weights, risk tiers with automatic hold, nightly collusion-ring detection, freeze |
 | Tampering | Fake payment claim | Worker must confirm; unique UTR; dispute path |
 | Repudiation | Admin abuses power | Audit log |
 | Information disclosure | Scraping phone numbers | Not exposed in any public or cross-user response |
+| Information disclosure | Location trail leak | Stored only for fraud checks, visible only to admins, deleted with the account |
+| Information disclosure | Upload abuse | Signed upload URLs that expire; only KREDIT storage URLs accepted on tasks; service key stays on the server |
 | Information disclosure | Contact list leak | Only keyed hashes stored; pepper kept outside the database |
 | Denial of service | Credential stuffing, spam | Rate limits; free-tier host limits |
 | Elevation of privilege | Calling admin routes | Role in signed token; role re-checked on refresh |

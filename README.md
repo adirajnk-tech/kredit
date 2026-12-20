@@ -8,7 +8,7 @@ Plumbers, cooks, cleaners, electricians and helpers do millions of jobs every da
 
 | | |
 |---|---|
-| **Status** | Backend v0.1 (pilot). Mobile and web app come next. |
+| **Status** | Backend v0.2 (pilot): fraud engine, smarter matching, community events. Mobile and web app come next. |
 | **Pilot** | North Goa (Panaji, Porvorim, Candolim, Calangute), plus a small Pune cohort |
 | **Cost to run** | ₹0 on free tiers (see [Deployment](docs/operations/deployment.md)) |
 | **Stack** | TypeScript, Node.js 22, Fastify, PostgreSQL, Drizzle ORM, Zod, Vitest |
@@ -161,10 +161,42 @@ Karma = clamp(0, 1000, Σ points × w_age)     w_age falls from 1.0 today to 0.5
 **Matching** ranks nearby available workers for a task:
 
 ```
-MatchScore = 0.45 × Karma/1000 + 0.20 × paid jobs this week (capped at 10)/10 + 0.20 × trust link + 0.15 × nearness
+MatchScore = 0.30 Karma + 0.20 Quality + 0.15 Reliability + 0.15 Trust link + 0.10 Paid this week + 0.10 Nearness
+             (× 0.8 if the worker is on risk watch; workers on hold are not shown)
 ```
 
-One of the top 5 slots is reserved for a new worker (fewer than 5 paid jobs) so newcomers can start. [docs/product/matching.md](docs/product/matching.md)
+| Signal | How it is measured | Why this way |
+|---|---|---|
+| Quality | Share of 4–5★ ratings as a Beta posterior, scored at its **upper confidence bound** (mean + 1 sd) | A worker with 2 ratings is not "100 %" and not "unknown": they get a fair, optimistic chance that shrinks as evidence grows (the explore/exploit idea from multi-armed bandits) |
+| Reliability | 0.4 × offer acceptance + 0.6 × job completion, Laplace-smoothed | One missed offer does not sink a newcomer |
+| Trust link | You have each other's number, or share a contact | People hire through people they know |
+
+Every suggestion comes with its **score breakdown**, so the app can say *why* a worker is first. Workers see each customer's reputation (a Bayesian average of worker ratings) before they accept. One of the top 5 slots is reserved for a new worker (fewer than 5 paid jobs) so newcomers can start. [docs/product/matching.md](docs/product/matching.md)
+
+### How KREDIT stops fraud
+
+Fake jobs would make Karma worthless, so fraud defence is layered the way large marketplaces do it (Uber's RADAR, for example: readable rules, anomaly detection, a human decides):
+
+```mermaid
+flowchart LR
+    A[Signals<br/>GPS, device, UPI,<br/>timing, amounts] --> B[Rules<br/>impossible travel, mock GPS,<br/>far start, too-fast job,<br/>amount mismatch, new-account burst]
+    A --> C[Nightly sweeps<br/>collusion rings graph,<br/>volume spikes z-score]
+    B --> D{Risk tier}
+    C --> D
+    D -->|clear| E[Normal]
+    D -->|watch: score ≥ 3| F[Ranked lower]
+    D -->|hold: score ≥ 6| G[Karma frozen,<br/>hidden from matching]
+    F --> H[Admin review]
+    G --> H
+    H -->|dismiss| E
+    H -->|action| I[Suspend or<br/>correct Karma]
+```
+
+Each flag has a severity (low 1, medium 3, high 6). A collusion ring is a closed group of 3 to 8 accounts that mostly hire each other and swap roles; it is found with a union-find over the hiring graph. Nothing is decided by a black box: every flag names its rule and the record that caused it. [docs/product/fraud-and-risk.md](docs/product/fraud-and-risk.md) · [ADR 0008](docs/adr/0008-layered-fraud-defence.md)
+
+### Community events
+
+Community leaders run clean-ups and drives. People join, then check in and out by scanning a QR code on the leader's phone that **changes every 60 seconds** (a screenshot sent to a friend is useless a minute later) while their GPS is within 200 m. Only people who checked in and out earn Karma, capped at 50 event Karma per 30 days so events add to, but never replace, paid work. [docs/product/community-events.md](docs/product/community-events.md)
 
 ---
 
@@ -187,10 +219,10 @@ flowchart TB
     end
 
     subgraph Supabase["Supabase Postgres (free, Mumbai)"]
-        DB[("PostgreSQL 16<br/>16 tables")]
+        DB[("PostgreSQL 16<br/>19 tables")]
     end
 
-    GHA["GitHub Actions<br/>CI on every PR<br/>cron every 10 min"]
+    GHA["GitHub Actions<br/>CI on every PR<br/>cron every 10 min<br/>nightly fraud sweeps"]
     UPI["Any UPI app<br/>customer pays worker directly"]
 
     APP -- "1. sign in" --> FB
@@ -200,7 +232,7 @@ flowchart TB
     PUB --> API
     API -- "verify token signature<br/>(Google public keys)" --> FB
     API -- "SQL over TLS" --> DB
-    GHA -- "expire stale offers" --> API
+    GHA -- "expire offers,<br/>collusion and spike sweeps" --> API
     APP -. "upi:// deep link" .-> UPI
 ```
 
@@ -294,11 +326,12 @@ kredit/
 ├── docs/                         all written documentation (index: docs/README.md)
 │   ├── srs/SRS.md                Software Requirements Specification
 │   ├── architecture/             system and code architecture, data model
-│   ├── product/                  Karma, matching, task lifecycle rules
+│   ├── product/                  Karma, matching, fraud and risk, events, task lifecycle
 │   ├── api/                      API conventions and endpoint reference
 │   ├── operations/               configuration, local setup, deployment, runbook
 │   ├── security/                 privacy (DPDP), threat model
 │   ├── adr/                      Architecture Decision Records
+│   ├── launch-readiness.md       checklist by role, from code to a user-ready product
 │   └── roadmap.md
 ├── apps/
 │   └── api/                      the backend service
@@ -316,11 +349,14 @@ kredit/
 │       │       ├── users/        profiles, worker profiles, consent, contacts, deletion
 │       │       ├── catalog/      skill categories (EN, HI, Konkani, Marathi)
 │       │       ├── jobs/         tasks, offers, start/finish codes, chat, no-shows
-│       │       ├── matching/     worker ranking and candidate search
+│       │       ├── matching/     worker ranking v2, statistics, candidate search
 │       │       ├── payments/     UPI payment records and confirmation
 │       │       ├── ratings/      blind two-sided ratings
 │       │       ├── karma/        Karma engine, ledger, Work Passport, public card
-│       │       ├── trust-safety/ disputes, flags, admin actions, audit log
+│       │       ├── trust-safety/ disputes, flags, risk engine, collusion graph, admin, audit
+│       │       ├── events/       community events, rotating QR check-in
+│       │       ├── notifications/ push notifications (log or Expo push)
+│       │       ├── uploads/      signed photo uploads (disabled or Supabase Storage)
 │       │       └── system/       health checks, scheduled jobs
 │       │           (each module: domain/ application/ infrastructure/ http/)
 │       ├── drizzle/              generated SQL migrations (committed)
@@ -369,14 +405,16 @@ Interactive docs run at **`/docs`** (Swagger UI) and the raw OpenAPI document at
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /v1/auth/sign-in` · `POST /v1/auth/refresh` · `POST /v1/auth/sign-out` |
-| My account | `GET/PATCH/DELETE /v1/me` · `PUT /v1/me/worker-profile` · `PUT /v1/me/availability` · `POST /v1/me/consents` · `PUT /v1/me/contacts` |
+| My account | `GET/PATCH/DELETE /v1/me` · `PUT /v1/me/worker-profile` · `PUT /v1/me/availability` · `POST /v1/me/location` · `POST /v1/me/consents` · `PUT /v1/me/contacts` |
 | Karma | `GET /v1/me/karma` · `GET /v1/me/passport` · `GET /v1/public/workers/:id` (no login) |
 | Tasks | `POST/GET /v1/tasks` · `GET /v1/tasks/:id` · `GET …/suggested-workers` · `POST …/offers` · `POST …/cancel` · `GET …/codes` · `POST …/start` · `POST …/complete` · `POST …/no-show` · `GET/POST …/messages` |
 | Offers (worker) | `GET /v1/offers` · `POST /v1/offers/:id/accept` · `POST /v1/offers/:id/decline` |
 | Payments | `GET …/payment-instructions` · `POST …/payment` · `POST …/payment/confirm` |
 | Ratings and disputes | `POST/GET /v1/tasks/:id/ratings` · `POST /v1/tasks/:id/disputes` |
-| Admin | flags, disputes, Karma freeze, suspend, roles, Karma adjustments under `/v1/admin` |
-| System | `GET /health/live` · `GET /health/ready` |
+| Events | `POST/GET /v1/events` · `GET /v1/events/mine` · `GET /v1/events/:id` · `POST …/join` · `POST …/leave` · `GET …/codes` · `POST …/check-in` · `POST …/complete` · `POST …/cancel` |
+| Uploads | `POST /v1/uploads` (signed URL for task photos) |
+| Admin | flags, user risk, disputes, Karma freeze, suspend, roles, Karma adjustments under `/v1/admin` |
+| System | `GET /health/live` · `GET /health/ready` · cron-only `/internal/jobs/*` |
 
 Conventions (auth, errors, money, pagination, versioning) and the full table: [docs/api/README.md](docs/api/README.md).
 
@@ -417,7 +455,7 @@ pnpm lint          # Biome lint and format check
 ```
 
 - **Unit tests** sit next to the code they test (`*.test.ts`) and cover the pure domain: Karma formula, decay, bands, ranking, state machine, job codes.
-- **Integration tests** in `apps/api/test/` drive the real HTTP API on a real Postgres engine ([PGlite](https://pglite.dev) in memory, or a real server when `TEST_DATABASE_URL` is set). They cover a full job from posting to Karma, auth token rotation and reuse detection, trust links, collusion flags, repeat-pair caps, disputes, admin actions, and data deletion.
+- **Integration tests** in `apps/api/test/` drive the real HTTP API on a real Postgres engine ([PGlite](https://pglite.dev) in memory, or a real server when `TEST_DATABASE_URL` is set). They cover a full job from posting to Karma, auth token rotation and reuse detection, trust links, collusion flags, repeat-pair caps, disputes, admin actions, data deletion, every fraud rule (GPS jumps, mock location, far start, too-fast jobs, collusion rings), events with rotating QR check-in, and uploads.
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, typecheck, a check that migrations match the schema, the tests on both databases, the build, and a Docker build on every pull request.
 
 Strategy and conventions: [docs/architecture/testing.md](docs/architecture/testing.md).
@@ -461,6 +499,8 @@ Details and threat model: [docs/security/privacy-and-security.md](docs/security/
 | Understand the code design | [Architecture overview](docs/architecture/overview.md) |
 | Know why a technical choice was made | [Decision records](docs/adr/README.md) |
 | Change Karma or matching | [Karma](docs/product/karma.md) · [Matching](docs/product/matching.md) |
+| Understand fraud defence or events | [Fraud and risk](docs/product/fraud-and-risk.md) · [Community events](docs/product/community-events.md) |
+| Know what is needed before launch | [Launch readiness](docs/launch-readiness.md) |
 | Build the app against the API | [API guide](docs/api/README.md) and `/docs` on a running server |
 | Run, deploy or operate it | [Local development](docs/operations/local-development.md) · [Deployment](docs/operations/deployment.md) · [Runbook](docs/operations/runbook.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
@@ -471,10 +511,11 @@ Details and threat model: [docs/security/privacy-and-security.md](docs/security/
 
 | Phase | What |
 |---|---|
-| **Now: backend v0.1** | Everything in this repository |
-| **Next: apps** | Expo (React Native) app for Android and web from one codebase, admin panel, push notifications |
-| **Pilot hardening** | Ring detection job, push offers, image uploads, realtime chat, Hindi and Konkani copy |
-| **Later** | Gateway payments (Razorpay Route), community events, partner Trust API, consented sharing with a licensed credit partner |
+| **Done: backend v0.1** | Jobs, payments records, ratings, Karma ledger, Work Passport, admin |
+| **Now: backend v0.2** | Fraud engine and nightly sweeps, matching v2, community events, push and photo plug-points |
+| **Next: apps** | Expo (React Native) app for Android and web from one codebase, admin screens, landing page |
+| **Pilot hardening** | Realtime chat, selfie check, Hindi and Konkani copy, error tracking |
+| **Later** | Gateway payments (Razorpay Route), partner Trust API, consented sharing with a licensed credit partner |
 
 Full list: [docs/roadmap.md](docs/roadmap.md).
 

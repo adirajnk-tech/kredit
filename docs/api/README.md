@@ -43,7 +43,11 @@ A running server documents itself: **Swagger UI at `/docs`**, OpenAPI 3 JSON at 
 | 429 | `RATE_LIMITED` | Wait and retry |
 | 500 | `INTERNAL_ERROR` | Retry later; report `requestId` |
 
-Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `worker_not_eligible`, `wrong_code`, `too_early`, `payment_state`, `no_upi`, `profile_incomplete`, `not_a_worker`, `worker_profile_incomplete`, `consent_required`, `dispute_window`, `payment_missing`, `account_inactive`, `chat_closed`.
+Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `worker_not_eligible`, `wrong_code`, `too_early`, `payment_state`, `no_upi`, `profile_incomplete`, `not_a_worker`, `worker_profile_incomplete`, `consent_required`, `dispute_window`, `payment_missing`, `account_inactive`, `chat_closed`, `uploads_disabled`, `event_full`, `event_closed`, `leader_cannot_join`, `not_joined`, `outside_event_time`, `too_far`, `not_checked_in`, `already_checked_in`.
+
+### Device location
+
+`PUT /v1/me/availability`, `POST /v1/me/location`, task start/complete and event check-in accept an optional `deviceLocation`: `{ "lat", "lng", "accuracyM", "mocked" }`. The app sends what the phone reports; the server never blocks on it alone but feeds it to the [risk engine](../product/fraud-and-risk.md) (impossible travel, mock location, starting far from the task).
 
 ## Endpoints
 
@@ -60,6 +64,7 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | DELETE | `/v1/me` | yes | Delete my account and personal data |
 | PUT | `/v1/me/worker-profile` | yes | Create or update my worker profile |
 | PUT | `/v1/me/availability` | yes | Go available or unavailable |
+| POST | `/v1/me/location` | yes | Update my location while available (worker) |
 | POST | `/v1/me/consents` | yes | Grant or withdraw a consent |
 | PUT | `/v1/me/contacts` | yes | Replace my contacts for trust links |
 | GET | `/v1/me/karma` | yes | My 30-day Karma with events |
@@ -86,6 +91,17 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | GET | `/v1/tasks/:id/ratings` | yes | Ratings on my task (blind until revealed) |
 | POST | `/v1/tasks/:id/disputes` | yes | Raise a dispute |
 | GET | `/v1/public/workers/:id` | no | Public Karma card |
+| POST | `/v1/events` | leader/admin | Create a community event (clean-up, drive) |
+| GET | `/v1/events?near=lat,lng` | yes | Upcoming events |
+| GET | `/v1/events/mine` | yes | Events I lead or joined |
+| GET | `/v1/events/:id` | yes | Event detail and my attendance |
+| POST | `/v1/events/:id/join` | yes | Join (capacity limited) |
+| POST | `/v1/events/:id/leave` | yes | Leave before it starts |
+| GET | `/v1/events/:id/codes` | leader | Rotating check-in and check-out QR codes (60 s) |
+| POST | `/v1/events/:id/check-in` | yes | Scan a code with GPS (`direction: in\|out`) |
+| POST | `/v1/events/:id/complete` | leader | Close the event and award Karma |
+| POST | `/v1/events/:id/cancel` | leader | Cancel the event |
+| POST | `/v1/uploads` | yes | Get a signed URL to upload a task photo (needs storage configured) |
 | GET | `/v1/admin/flags` | admin | Flags queue |
 | POST | `/v1/admin/flags/:id/review` | admin | Dismiss or action a flag |
 | GET | `/v1/admin/disputes` | admin | Disputes queue |
@@ -94,7 +110,10 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | POST | `/v1/admin/users/:id/status` | admin | Suspend or reactivate |
 | POST | `/v1/admin/users/:id/roles` | admin | Grant a role |
 | POST | `/v1/admin/users/:id/karma-adjustments` | admin | Manual Karma correction |
-| POST | `/internal/jobs/expire-offers` | cron secret | Expire stale offers |
+| GET | `/v1/admin/users/:id/risk` | admin | Risk tier, open flags and recent location trail |
+| POST | `/internal/jobs/expire-offers` | cron secret | Expire stale offers (every 10 min) |
+| POST | `/internal/jobs/detect-collusion` | cron secret | Find collusion rings and reciprocal hiring (nightly) |
+| POST | `/internal/jobs/detect-volume-anomalies` | cron secret | Flag unusual job volume spikes (nightly) |
 
 ## A full job with curl
 

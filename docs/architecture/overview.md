@@ -50,11 +50,14 @@ flowchart TB
 | `users` | Your profile and permissions you gave | `getMe`, `updateProfile`, `upsertWorkerProfile`, `setAvailability`, `recordConsent`, `syncContacts`, `deleteAccount` |
 | `catalog` | What services exist | `listCategories` |
 | `jobs` | A task from post to finish | `postTask`, `sendOffers`, `respondToOffer`, `startTask`, `completeTask`, `reportNoShow`, `cancelTask`, `expireOffers`, chat |
-| `matching` | Who should get the task | `rankCandidates` (domain), `CandidateFinder` (port) |
+| `matching` | Who should get the task | `rankCandidates` (domain, v2 with score breakdown), `statistics` (Bayesian average, Beta posterior, upper confidence bound, Wilson bound), `CandidateFinder` (port) |
 | `payments` | Proof that money moved | `getPaymentInstructions`, `reportPayment`, `confirmPayment` |
 | `ratings` | Blind two-sided feedback | `submitRating`, `getTaskRatings`, `listReceivedRatings` |
 | `karma` | Reputation | `awardJobKarma`, `recordReliabilityEvent`, `getKarmaSummary`, `getWorkPassport`, `getPublicWorkerCard` |
-| `trust-safety` | Fraud and fairness | `raiseDispute`, `resolveDispute`, admin actions, flags, audit |
+| `trust-safety` | Fraud and fairness | `raiseDispute`, `resolveDispute`, admin actions, flags, audit, risk engine (`raiseSignals`, `userRisk`, `recordLocation`, `detectCollusion`, `detectVolumeAnomalies`) |
+| `events` | Community events | `createEvent`, `joinEvent`, `getEventCodes`, `checkIn`, `completeEvent` |
+| `notifications` | Telling people what changed | `notifyAfterCommit`, `Notifier` port (log or Expo push) |
+| `uploads` | Task photos | `requestUpload`, `assertOwnedUrls`, `FileStorage` port (disabled or Supabase) |
 | `system` | Running the service | health checks, scheduled jobs |
 
 Modules call each other only through application functions or domain exports, never through another module's infrastructure. Example: `ratings` calls `karma/application.awardJobKarma` inside its own transaction.
