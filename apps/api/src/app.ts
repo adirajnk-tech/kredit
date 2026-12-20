@@ -30,6 +30,8 @@ export interface AppOptions {
   ping: () => Promise<void>;
   corsOrigins: string[];
   rateLimitPerMinute: number;
+  /** Stricter limit for sign-in and refresh, per client IP. */
+  authRateLimitPerMinute: number;
   cronSecret?: string;
   logger?: FastifyServerOptions['logger'];
   exposeDocs?: boolean;
@@ -77,7 +79,7 @@ export async function buildApp(options: AppOptions) {
   const { ctx } = options;
   await app.register(
     async (v1) => {
-      await v1.register(identityRoutes(ctx));
+      await v1.register(identityRoutes(ctx, options.authRateLimitPerMinute));
       await v1.register(catalogRoutes(ctx));
       await v1.register(userRoutes(ctx));
       await v1.register(karmaRoutes(ctx));

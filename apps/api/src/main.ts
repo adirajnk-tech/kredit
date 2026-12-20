@@ -16,6 +16,7 @@ async function main() {
     ping: database.ping,
     corsOrigins: config.CORS_ORIGINS,
     rateLimitPerMinute: config.RATE_LIMIT_PER_MINUTE,
+    authRateLimitPerMinute: config.AUTH_RATE_LIMIT_PER_MINUTE,
     cronSecret: config.CRON_SECRET,
     logger: {
       level: config.LOG_LEVEL,

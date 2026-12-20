@@ -82,6 +82,7 @@ async function findOrCreateUser(ctx: AppContext, repos: Repositories, identity: 
     phoneHash: identity.phoneE164 ? phoneHash(ctx.settings.hashPepper, identity.phoneE164) : null,
     email: identity.email,
     displayName: identity.name,
+    createdAt: now,
   });
   return { user, isNewUser: true };
 }
@@ -124,19 +125,18 @@ export async function refreshSession(
   input: { refreshToken: string; userAgent?: string | null },
 ): Promise<Omit<AuthTokens, 'isNewUser'>> {
   const now = ctx.clock.now();
-  return ctx.uow.run(async (repos) => {
-    const session = await repos.sessions.findByTokenHash(sha256Hex(input.refreshToken));
-    if (!session || session.revokedAt || session.expiresAt <= now) {
-      throw new UnauthenticatedError('Session expired, please sign in again');
-    }
-    if (session.rotatedAt || !(await repos.sessions.markRotated(session.id, now))) {
-      await repos.sessions.revokeFamily(session.familyId, now);
-      throw new UnauthenticatedError('Session was reused, please sign in again');
-    }
-    const user = await repos.users.findById(session.userId);
-    if (user?.status !== 'active') throw new UnauthenticatedError('Account is not active');
-    return issueTokens(ctx, repos, user, session.familyId, input.userAgent ?? null);
-  });
+  const session = await ctx.repos.sessions.findByTokenHash(sha256Hex(input.refreshToken));
+  if (!session || session.revokedAt || session.expiresAt <= now) {
+    throw new UnauthenticatedError('Session expired, please sign in again');
+  }
+  // Reuse detection runs outside the transaction so the revocation is kept when we throw.
+  if (session.rotatedAt || !(await ctx.repos.sessions.markRotated(session.id, now))) {
+    await ctx.repos.sessions.revokeFamily(session.familyId, now);
+    throw new UnauthenticatedError('Session was reused, please sign in again');
+  }
+  const user = await ctx.repos.users.findById(session.userId);
+  if (user?.status !== 'active') throw new UnauthenticatedError('Account is not active');
+  return issueTokens(ctx, ctx.repos, user, session.familyId, input.userAgent ?? null);
 }
 
 export async function signOut(

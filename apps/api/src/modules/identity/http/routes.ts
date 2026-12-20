@@ -14,9 +14,9 @@ const tokensResponse = (result: Awaited<ReturnType<typeof refreshSession>>) => (
 });
 
 export const identityRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext, authRateLimitPerMinute: number): FastifyPluginAsyncZod =>
   async (app) => {
-    const authLimit = { rateLimit: { max: 10, timeWindow: '1 minute' } };
+    const authLimit = { rateLimit: { max: authRateLimitPerMinute, timeWindow: '1 minute' } };
 
     app.post(
       '/auth/sign-in',

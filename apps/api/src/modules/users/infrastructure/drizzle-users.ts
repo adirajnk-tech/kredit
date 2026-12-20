@@ -47,7 +47,10 @@ export class DrizzleUserRepository implements UserRepository {
   }
 
   async create(user: NewUser) {
-    const [row] = await this.db.insert(users).values(user).returning();
+    const [row] = await this.db
+      .insert(users)
+      .values({ ...user, updatedAt: user.createdAt })
+      .returning();
     return toUser(row!);
   }
 

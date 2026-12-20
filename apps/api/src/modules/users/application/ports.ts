@@ -8,6 +8,7 @@ export interface NewUser {
   phoneHash: string | null;
   email: string | null;
   displayName: string | null;
+  createdAt: Date;
 }
 
 export type UserPatch = Partial<

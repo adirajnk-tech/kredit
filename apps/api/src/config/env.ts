@@ -47,6 +47,7 @@ const envSchema = z
     CRON_SECRET: z.string().min(16).optional(),
 
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.AUTH_DEV_LOGIN) {
