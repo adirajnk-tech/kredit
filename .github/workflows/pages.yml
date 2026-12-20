@@ -6,7 +6,11 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["apps/mobile/**", "apps/landing/**", "scripts/build-site.sh", ".github/workflows/pages.yml"]
+    paths:
+      - "apps/mobile/**"
+      - "apps/landing/**"
+      - "scripts/build-site.sh"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
