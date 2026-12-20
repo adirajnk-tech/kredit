@@ -44,6 +44,8 @@ export const rideRoutes =
             mileageKmpl: z.number().min(5).max(100).optional(),
             fuelPricePaise: z.number().int().min(5_000).max(20_000).optional(),
             note: z.string().trim().max(300).nullable().optional(),
+            /** The driver confirms they make this trip anyway and ask only for the fuel share. */
+            costShareOnly: z.literal(true),
           }),
         },
       },

@@ -150,4 +150,36 @@ export class DrizzleRideRepository implements RideRepository {
       .returning();
     return toBooking(row!);
   }
+
+  async cancelOpenFor(userId: string, now: Date) {
+    const open = await this.db
+      .select({ id: rides.id })
+      .from(rides)
+      .where(and(eq(rides.driverId, userId), eq(rides.status, 'open')));
+    const ids = open.map((r) => r.id);
+    if (ids.length) {
+      await this.db
+        .update(rideBookings)
+        .set({ status: 'cancelled', updatedAt: now })
+        .where(
+          and(
+            inArray(rideBookings.rideId, ids),
+            inArray(rideBookings.status, ['requested', 'accepted']),
+          ),
+        );
+      await this.db
+        .update(rides)
+        .set({ status: 'cancelled', updatedAt: now })
+        .where(inArray(rides.id, ids));
+    }
+    await this.db
+      .update(rideBookings)
+      .set({ status: 'cancelled', updatedAt: now })
+      .where(
+        and(
+          eq(rideBookings.riderId, userId),
+          inArray(rideBookings.status, ['requested', 'accepted']),
+        ),
+      );
+  }
 }

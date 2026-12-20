@@ -214,13 +214,18 @@ export async function getRide(ctx: AppContext, actor: Actor, id: string) {
     ? await Promise.all(
         bookings
           .filter((b) => b.status !== 'cancelled')
-          .map(async (b) => ({
-            ...presentBooking(b),
-            rider: {
-              id: b.riderId,
-              displayName: (await ctx.repos.users.findById(b.riderId))?.displayName ?? null,
-            },
-          })),
+          .map(async (b) => {
+            const rider = await ctx.repos.users.findById(b.riderId);
+            return {
+              ...presentBooking(b),
+              rider: {
+                id: b.riderId,
+                displayName: rider?.displayName ?? null,
+                // Numbers are shared only once the driver has accepted the seat.
+                phone: confirmed(b) ? (rider?.phoneE164 ?? null) : null,
+              },
+            };
+          }),
       )
     : null;
   let payTo: { upiVpa: string; name: string | null; upiLink: string } | null = null;
@@ -235,14 +240,21 @@ export async function getRide(ctx: AppContext, actor: Actor, id: string) {
       };
     }
   }
+  const driverPhone =
+    mine && confirmed(mine)
+      ? ((await ctx.repos.users.findById(ride.driverId))?.phoneE164 ?? null)
+      : null;
   return {
     ride: withDriver!,
+    driverPhone,
     viewerRole: isDriver ? ('driver' as const) : mine ? ('rider' as const) : ('viewer' as const),
     myBooking: mine ? presentBooking(mine) : null,
     riders,
     payTo,
   };
 }
+
+const confirmed = (b: Booking) => b.status === 'accepted' || b.status === 'completed';
 
 const presentBooking = (b: Booking) => ({
   id: b.id,

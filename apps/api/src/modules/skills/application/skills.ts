@@ -178,7 +178,12 @@ export async function listMySkills(ctx: AppContext, actor: Actor) {
         ...presentSession(s),
         role: s.providerId === actor.userId ? ('provider' as const) : ('learner' as const),
         title: listing?.title ?? '',
-        otherPerson: { id: other?.id ?? null, displayName: other?.displayName ?? null },
+        otherPerson: {
+          id: other?.id ?? null,
+          displayName: other?.displayName ?? null,
+          // Numbers are shared only after the helper accepts, so the two can fix a time.
+          phone: s.status === 'accepted' ? (other?.phoneE164 ?? null) : null,
+        },
       };
     }),
   );

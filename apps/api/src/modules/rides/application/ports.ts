@@ -21,6 +21,8 @@ export interface RideRepository {
     limit: number;
   }): Promise<Ride[]>;
   listByDriver(driverId: string, limit: number): Promise<Ride[]>;
+  /** Right to erasure: cancel a deleted driver's open rides and the person's open seats. */
+  cancelOpenFor(userId: string, now: Date): Promise<void>;
   listBookedBy(riderId: string, limit: number): Promise<Ride[]>;
   createBooking(
     b: Omit<Booking, 'status' | 'sharePaise' | 'createdAt' | 'updatedAt'>,

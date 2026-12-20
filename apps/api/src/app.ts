@@ -32,7 +32,7 @@ import { verificationRoutes } from './modules/verification/http/routes.js';
 import { authPlugin } from './shared/http/auth.js';
 import { registerErrorHandler } from './shared/http/error-handler.js';
 
-export const API_VERSION = '0.4.0';
+export const API_VERSION = '0.5.0';
 
 export interface AppOptions {
   ctx: AppContext;

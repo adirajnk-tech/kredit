@@ -164,4 +164,20 @@ export class DrizzleSkillRepository implements SkillRepository {
       .limit(1);
     return row?.at ?? null;
   }
+
+  async hideAllFor(userId: string, now: Date) {
+    await this.db
+      .update(skillListings)
+      .set({ status: 'hidden', updatedAt: now })
+      .where(eq(skillListings.userId, userId));
+    await this.db
+      .update(skillSessions)
+      .set({ status: 'cancelled', updatedAt: now })
+      .where(
+        and(
+          or(eq(skillSessions.providerId, userId), eq(skillSessions.learnerId, userId)),
+          inArray(skillSessions.status, ['requested', 'accepted']),
+        ),
+      );
+  }
 }

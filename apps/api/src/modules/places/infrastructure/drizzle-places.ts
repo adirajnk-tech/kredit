@@ -111,4 +111,17 @@ export class DrizzlePlaceRepository implements PlaceRepository {
       .limit(1);
     return row ? toReview(row) : null;
   }
+
+  async listReviewsBy(userId: string) {
+    const rows = await this.db
+      .select()
+      .from(placeReviews)
+      .where(eq(placeReviews.userId, userId))
+      .orderBy(desc(placeReviews.updatedAt));
+    return rows.map(toReview);
+  }
+
+  async deleteReviewsBy(userId: string) {
+    await this.db.delete(placeReviews).where(eq(placeReviews.userId, userId));
+  }
 }

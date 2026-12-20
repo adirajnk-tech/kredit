@@ -20,6 +20,7 @@ describe('travel sharing', () => {
       to: { ...MAPUSA, label: 'Mapusa market' },
       departAt: new Date(t.clock.now().getTime() + 2 * HOUR_MS).toISOString(),
       seats: 3,
+      costShareOnly: true,
       ...extra,
     });
 
@@ -37,6 +38,11 @@ describe('travel sharing', () => {
     expect(ride.body.fuel.pricePerLitrePaise).toBe(12_000);
     expect(ride.body.distanceKm).toBeGreaterThan(12);
     expect(ride.body.fuel.sharePaiseIfFull).toBeLessThan(ride.body.fuel.sharePaiseIfOne);
+  });
+
+  it('needs the driver to confirm the trip is cost-share only', async () => {
+    const driver = await makeWorker(t, '+919844400004');
+    expect((await offer(driver, { costShareOnly: undefined })).status).toBe(400);
   });
 
   it('limits a driver to 4 shared trips a day', async () => {
@@ -79,6 +85,11 @@ describe('travel sharing', () => {
     expect(asDriver.body.viewerRole).toBe('driver');
     expect(asDriver.body.riders).toHaveLength(2);
     expect(asDriver.body.ride.seatsLeft).toBe(1);
+    // Numbers are shared only between the driver and confirmed riders.
+    expect(asDriver.body.riders[0].rider.phone).toMatch(/^\+91/);
+    expect((await upiRider.http.get(`/v1/rides/${ride.id}`)).body.driverPhone).toMatch(/^\+91/);
+    const stranger = await makeCustomer(t, '+919844400013');
+    expect((await stranger.http.get(`/v1/rides/${ride.id}`)).body.driverPhone).toBeNull();
 
     expect((await upiRider.http.post(`/v1/rides/${ride.id}/arrived`)).body.details.rule).toBe(
       'too_early',
@@ -167,7 +178,11 @@ describe('skill exchange', () => {
       (await teacher.http.post(`/v1/skill-sessions/${session.body.id}/complete`, { stars: 5 })).body
         .details.rule,
     ).toBe('learner_confirms');
+    const before = await learner.http.get('/v1/skills/mine');
+    expect(before.body.sessions[0].otherPerson.phone).toBeNull();
     await teacher.http.post(`/v1/skill-sessions/${session.body.id}/accept`);
+    const after = await learner.http.get('/v1/skills/mine');
+    expect(after.body.sessions[0].otherPerson.phone).toMatch(/^\+91/);
     const done = await learner.http.post(`/v1/skill-sessions/${session.body.id}/complete`, {
       stars: 5,
     });
@@ -303,5 +318,52 @@ describe('progress: levels, badges, streaks and quests', () => {
 
     const someone = await signInAs(t, '+919877700099');
     expect((await someone.http.get('/v1/me/progress')).body.level).toBe(1);
+  });
+});
+
+describe('privacy for community data', () => {
+  let t: TestApp;
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+  afterAll(() => t.close());
+
+  it('exports rides, skills and reviews, and removes them when the account is deleted', async () => {
+    const driver = await makeWorker(t, '+919866600001');
+    const ride = await driver.http.post('/v1/rides', {
+      vehicle: 'scooter',
+      from: { ...PANAJI, label: 'Panaji' },
+      to: { ...MAPUSA, label: 'Mapusa' },
+      departAt: new Date(t.clock.now().getTime() + HOUR_MS).toISOString(),
+      seats: 1,
+      costShareOnly: true,
+    });
+    await driver.http.post('/v1/skills', {
+      title: 'Konkani basics',
+      exchange: 'karma',
+      location: PANAJI,
+    });
+    const place = await driver.http.post('/v1/places', {
+      name: 'Hotel Erase Test',
+      kind: 'hotel',
+      location: PANAJI,
+    });
+    await driver.http.post(`/v1/places/${place.body.place.id}/reviews`, {
+      perspective: 'guest',
+      stars: 4,
+      comment: 'Fine stay',
+    });
+
+    const exported = (await driver.http.get('/v1/me/export')).body;
+    expect(exported.rides.driven).toHaveLength(1);
+    expect(exported.skillListings[0].title).toBe('Konkani basics');
+    expect(exported.placeReviews[0].stars).toBe(4);
+
+    expect((await driver.http.delete('/v1/me')).status).toBe(204);
+    const viewer = await makeCustomer(t, '+919866600002');
+    expect((await viewer.http.get(`/v1/rides/${ride.body.id}`)).body.ride.status).toBe('cancelled');
+    expect((await viewer.http.get(`/v1/places/${place.body.place.id}`)).body.guests.count).toBe(0);
+    const skills = await viewer.http.get(`/v1/skills?lat=${PANAJI.lat}&lng=${PANAJI.lng}`);
+    expect(skills.body.items).toHaveLength(0);
   });
 });

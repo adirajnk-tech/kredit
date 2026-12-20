@@ -13,6 +13,8 @@ export interface SkillRepository {
   ): Promise<SkillListing>;
   countActiveListings(userId: string): Promise<number>;
   listByUser(userId: string): Promise<SkillListing[]>;
+  /** Right to erasure: hide every listing of a deleted account. */
+  hideAllFor(userId: string, now: Date): Promise<void>;
   /** Active listings in the box, plus remote ones anywhere. */
   listActive(input: {
     box: { minLat: number; maxLat: number; minLng: number; maxLng: number };
