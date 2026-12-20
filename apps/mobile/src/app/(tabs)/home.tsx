@@ -85,9 +85,26 @@ function Header({ mode, setMode }: { mode: AppMode; setMode: (m: AppMode) => voi
       }}
     >
       <View style={{ width: '100%', maxWidth: 640, gap: space.md }}>
-        <Text variant="title" tone="white">
-          Namaste, {first} 👋
-        </Text>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text variant="title" tone="white" style={{ flex: 1 }}>
+            Namaste, {first} 👋
+          </Text>
+          <Pressable
+            onPress={() => router.push('/voice')}
+            accessibilityRole="button"
+            accessibilityLabel="Ask KREDIT by voice"
+            style={{
+              backgroundColor: color.white,
+              borderRadius: radius.pill,
+              paddingHorizontal: space.md,
+              paddingVertical: space.sm,
+            }}
+          >
+            <Text variant="small" tone="brand" style={{ fontWeight: '700' }}>
+              🎙️ Ask
+            </Text>
+          </Pressable>
+        </Row>
         <ModeSwitch mode={mode} setMode={setMode} />
       </View>
     </View>

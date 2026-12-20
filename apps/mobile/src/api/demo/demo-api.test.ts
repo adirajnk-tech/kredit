@@ -33,7 +33,9 @@ describe('DemoApi plays the other person and enforces the same rules as the serv
     });
     const ranked = await api.suggestWorkers(task.id);
     expect(ranked.length).toBeGreaterThan(1);
-    expect(ranked[0]!.matchScore).toBeGreaterThanOrEqual(ranked[1]!.matchScore);
+    expect(ranked.map((w) => w.rank)).toEqual(ranked.map((_, i) => i + 1));
+    expect(ranked[0]).not.toHaveProperty('score');
+    expect(ranked[0]!.reasons.length).toBeGreaterThan(0);
     expect(ranked.some((w) => w.workerId === 'w-joseph')).toBe(true);
     expect(await rule(api.sendOffers(task.id, []))).toBe('offer_limit');
 
@@ -126,5 +128,88 @@ describe('DemoApi plays the other person and enforces the same rules as the serv
     expect(msg.warning).toMatch(/never asks you to pay/i);
     const ok = await api.sendMessage(task!.id, 'See you at 10');
     expect(ok.warning).toBeNull();
+  });
+
+  it('shares rides: verified drivers only, seat request, fuel split and UPI link', async () => {
+    const from = { lat: 15.4989, lng: 73.8278, label: 'Panaji' };
+    const to = { lat: 15.5937, lng: 73.8142, label: 'Mapusa' };
+    const departAt = new Date(Date.now() + 3_600_000).toISOString();
+    const offer = { vehicle: 'car' as const, from, to, departAt, seats: 3 };
+    expect(await rule(api.offerRide(offer))).toBe('verification_required');
+
+    const found = await api.searchRides({ from, to });
+    expect(found.length).toBeGreaterThan(0);
+    await api.requestSeat(found[0]!.id, 'karma');
+    await wait(3000);
+    const seat = await api.getRide(found[0]!.id);
+    expect(seat.myBooking?.status).toBe('accepted');
+    expect(seat.driverPhone).toMatch(/^\+91/);
+    expect(await rule(api.confirmArrival(found[0]!.id))).toBe('too_early');
+
+    // The seeded morning ride already left: arriving fixes the share and gives a UPI link.
+    const { riding } = await api.listMyRides();
+    const past = riding.find((r) => new Date(r.departAt).getTime() < Date.now())!;
+    const done = await api.confirmArrival(past.id);
+    expect(done.myBooking?.sharePaise).toBeGreaterThan(0);
+    expect(done.payTo?.upiLink).toMatch(/^upi:\/\/pay\?/);
+
+    await api.submitSelfie('x');
+    await wait(6000);
+    const mine = await api.offerRide(offer);
+    expect(mine.fuel.sharePaiseIfFull).toBeLessThan(mine.fuel.sharePaiseIfOne);
+    for (let i = 0; i < 3; i++) await api.offerRide(offer);
+    expect(await rule(api.offerRide(offer))).toBe('ride_limit');
+  });
+
+  it('runs skill exchange and gives Karma for teaching, shown in progress', async () => {
+    const near = { lat: 15.4909, lng: 73.8278 };
+    const list = await api.searchSkills({ near, exchange: 'karma' });
+    expect(list.every((l) => l.exchange !== 'money')).toBe(true);
+    const session = await api.requestSkill(list[0]!.id, 'karma', 'Can we meet Sunday?');
+    expect(session.otherPerson.phone).toBeNull();
+    await wait(3000);
+    const accepted = (await api.listMySkills()).sessions.find((s) => s.id === session.id)!;
+    expect(accepted.otherPerson.phone).toMatch(/^\+91/);
+    await api.completeSkill(session.id, 5);
+
+    expect(
+      await rule(
+        api.createSkill({ title: 'Job with registration fee', exchange: 'money', location: near }),
+      ),
+    ).toBe('fee_language');
+    await api.createSkill({ title: 'Konkani for beginners', exchange: 'karma', location: near });
+    await wait(3000);
+    const request = (await api.listMySkills()).sessions.find((s) => s.role === 'provider')!;
+    await api.respondToSkill(request.id, true);
+    await wait(6000);
+    const progress = await api.getProgress();
+    expect(progress.quests.find((q) => q.id === 'week_help')?.done).toBe(true);
+    expect(progress.badges.length).toBeGreaterThan(5);
+    expect(progress).not.toHaveProperty('xp');
+  });
+
+  it('rates places from two sides and marks on-the-spot reviews', async () => {
+    const near = { lat: 15.5186, lng: 73.7624 };
+    const [place] = await api.searchPlaces({ near, kind: 'homestay' });
+    expect(place!.workers.count).toBeGreaterThan(0);
+    const review = await api.reviewPlace(place!.id, {
+      perspective: 'worker',
+      stars: 5,
+      tags: ['pays_on_time'],
+      location: near,
+    });
+    expect(review.verifiedVisit).toBe(true);
+    expect(
+      await rule(
+        api.reviewPlace(place!.id, {
+          perspective: 'guest',
+          stars: 3,
+          tags: [],
+          comment: 'call 9876543210',
+        }),
+      ),
+    ).toBe('VALIDATION_FAILED');
+    const again = await api.addPlace({ name: place!.name, kind: 'homestay', location: near });
+    expect(again.existed).toBe(true);
   });
 });

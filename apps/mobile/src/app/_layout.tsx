@@ -55,6 +55,14 @@ function Shell() {
         <Stack.Screen name="privacy" options={{ title: 'Privacy and data' }} />
         <Stack.Screen name="support/index" options={{ title: 'Help and requests' }} />
         <Stack.Screen name="support/[id]" options={{ title: 'Request' }} />
+        <Stack.Screen name="rides/index" options={{ title: 'Shared rides' }} />
+        <Stack.Screen name="rides/new" options={{ title: 'Offer a ride' }} />
+        <Stack.Screen name="rides/[id]" options={{ title: 'Ride' }} />
+        <Stack.Screen name="skills/index" options={{ title: 'Skills' }} />
+        <Stack.Screen name="skills/new" options={{ title: 'Teach a skill' }} />
+        <Stack.Screen name="places/index" options={{ title: 'Rate places' }} />
+        <Stack.Screen name="places/[id]" options={{ title: 'Place' }} />
+        <Stack.Screen name="voice" options={{ title: 'Ask KREDIT' }} />
       </Stack>
       <StatusBar style="dark" />
     </View>

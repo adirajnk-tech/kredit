@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { api, errorMessage, type WorkerOffer } from '@/api';
 import { Badge, Button, Card, Row, Stars, Text } from '@/design/components';
 import { space } from '@/design/tokens';
 import { categoryIcon, useCategories } from '@/lib/categories';
 import { dateTime, relative, rupees } from '@/lib/format';
+import { speak } from '@/lib/speech';
 import { useToast } from '@/state/toast';
 
 /** A job offer for a worker: the customer's reputation is shown before accepting. */
@@ -36,9 +37,23 @@ export function OfferCard({
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <Badge label={`Expires ${relative(item.offer.expiresAt)}`} tone="warning" />
-        <Text variant="title" tone="brand">
-          {rupees(item.task.budgetPaise)}
-        </Text>
+        <Row gap={space.sm}>
+          <Pressable
+            onPress={() =>
+              speak(
+                `New job: ${item.task.title}. ${rupees(item.task.budgetPaise)}. ${dateTime(item.task.scheduledFor)}. Customer rating ${item.customer.rating.toFixed(1)} stars.`,
+              )
+            }
+            accessibilityRole="button"
+            accessibilityLabel="Read this offer aloud"
+            hitSlop={8}
+          >
+            <Text style={{ fontSize: 22 }}>🔊</Text>
+          </Pressable>
+          <Text variant="title" tone="brand">
+            {rupees(item.task.budgetPaise)}
+          </Text>
+        </Row>
       </Row>
       <Row gap={space.md} style={{ marginTop: space.sm, alignItems: 'flex-start' }}>
         <Text style={{ fontSize: 28, lineHeight: 34 }}>{categoryIcon(c)}</Text>

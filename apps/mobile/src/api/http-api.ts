@@ -76,6 +76,7 @@ export class HttpApi implements KreditApi {
   private post = <T>(path: string, body: unknown = {}) =>
     this.request<T>('POST', `/v1${path}`, body);
   private put = <T>(path: string, body: unknown) => this.request<T>('PUT', `/v1${path}`, body);
+  private patch = <T>(path: string, body: unknown) => this.request<T>('PATCH', `/v1${path}`, body);
   private items = async <T>(path: string) => (await this.get<{ items: T[] }>(path)).items;
 
   async signIn(
@@ -224,4 +225,59 @@ export class HttpApi implements KreditApi {
   };
   completeEvent: KreditApi['completeEvent'] = (id, absentUserIds) =>
     this.post(`/events/${id}/complete`, { absentUserIds });
+
+  getProgress: KreditApi['getProgress'] = () => this.get('/me/progress');
+
+  offerRide: KreditApi['offerRide'] = (input) =>
+    this.post('/rides', { ...input, costShareOnly: true });
+  searchRides: KreditApi['searchRides'] = ({ from, to, date }) =>
+    this.items(
+      `/rides?fromLat=${from.lat}&fromLng=${from.lng}&toLat=${to.lat}&toLng=${to.lng}${
+        date ? `&date=${encodeURIComponent(date)}` : ''
+      }`,
+    );
+  listMyRides: KreditApi['listMyRides'] = () => this.get('/rides/mine');
+  getRide: KreditApi['getRide'] = (id) => this.get(`/rides/${id}`);
+  requestSeat: KreditApi['requestSeat'] = (rideId, settle) =>
+    this.post(`/rides/${rideId}/book`, { settle });
+  respondToSeat: KreditApi['respondToSeat'] = (rideId, bookingId, accept) =>
+    this.post(`/rides/${rideId}/bookings/${bookingId}/${accept ? 'accept' : 'decline'}`);
+  cancelSeat: KreditApi['cancelSeat'] = (rideId, bookingId) =>
+    this.post(`/rides/${rideId}/bookings/${bookingId}/cancel`);
+  cancelRide: KreditApi['cancelRide'] = async (rideId) => {
+    await this.post(`/rides/${rideId}/cancel`);
+  };
+  confirmArrival: KreditApi['confirmArrival'] = (rideId) => this.post(`/rides/${rideId}/arrived`);
+
+  createSkill: KreditApi['createSkill'] = (input) => this.post('/skills', input);
+  setSkillStatus: KreditApi['setSkillStatus'] = (id, status) =>
+    this.patch(`/skills/${id}`, { status });
+  searchSkills: KreditApi['searchSkills'] = ({ near, q, exchange }) =>
+    this.items(
+      `/skills?lat=${near.lat}&lng=${near.lng}${q ? `&q=${encodeURIComponent(q)}` : ''}${
+        exchange ? `&exchange=${exchange}` : ''
+      }`,
+    );
+  listMySkills: KreditApi['listMySkills'] = () => this.get('/skills/mine');
+  requestSkill: KreditApi['requestSkill'] = (listingId, exchange, message) =>
+    this.post(`/skills/${listingId}/request`, { exchange, message });
+  respondToSkill: KreditApi['respondToSkill'] = async (id, accept) => {
+    await this.post(`/skill-sessions/${id}/${accept ? 'accept' : 'decline'}`);
+  };
+  cancelSkill: KreditApi['cancelSkill'] = async (id) => {
+    await this.post(`/skill-sessions/${id}/cancel`);
+  };
+  completeSkill: KreditApi['completeSkill'] = async (id, stars) => {
+    await this.post(`/skill-sessions/${id}/complete`, { stars });
+  };
+
+  searchPlaces: KreditApi['searchPlaces'] = ({ near, q, kind }) =>
+    this.items(
+      `/places?lat=${near.lat}&lng=${near.lng}${q ? `&q=${encodeURIComponent(q)}` : ''}${
+        kind ? `&kind=${kind}` : ''
+      }`,
+    );
+  addPlace: KreditApi['addPlace'] = (input) => this.post('/places', input);
+  getPlace: KreditApi['getPlace'] = (id) => this.get(`/places/${id}`);
+  reviewPlace: KreditApi['reviewPlace'] = (id, input) => this.post(`/places/${id}/reviews`, input);
 }

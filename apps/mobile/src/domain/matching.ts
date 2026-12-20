@@ -1,4 +1,15 @@
-import type { ScoreBreakdown } from '@/api/types';
+/**
+ * Demo-mode ranking only. The real ranking runs on the server, and the app shows people plain
+ * reasons ("Very close to you"), never the weights.
+ */
+export interface ScoreBreakdown {
+  karma: number;
+  quality: number;
+  reliability: number;
+  mutual: number;
+  paidThisWeek: number;
+  nearness: number;
+}
 
 /** Same weights as the server (apps/api/src/modules/matching/domain/ranking.ts). */
 export const MATCH_WEIGHTS: Record<keyof ScoreBreakdown, number> = {
@@ -8,15 +19,6 @@ export const MATCH_WEIGHTS: Record<keyof ScoreBreakdown, number> = {
   mutual: 0.15,
   paidThisWeek: 0.1,
   nearness: 0.1,
-};
-
-export const SIGNAL_LABELS: Record<keyof ScoreBreakdown, string> = {
-  karma: 'Karma',
-  quality: 'Ratings',
-  reliability: 'Reliability',
-  mutual: 'Trusted link',
-  paidThisWeek: 'Busy this week',
-  nearness: 'Nearby',
 };
 
 export function matchScore(b: ScoreBreakdown, onWatch = false): number {

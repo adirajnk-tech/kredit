@@ -15,15 +15,28 @@ import type {
   MeResponse,
   Message,
   NewEvent,
+  NewRide,
+  NewSkillListing,
   NewTask,
   Offer,
   Passport,
   Payment,
   PaymentInstructions,
+  Perspective,
+  Place,
+  PlaceDetail,
+  PlaceKind,
   Problem,
+  Progress,
   PublicWorkerCard,
   Rating,
+  Ride,
+  RideBooking,
+  RideDetail,
+  RideSettle,
   Session,
+  SkillListing,
+  SkillSession,
   SosResult,
   SuggestedWorker,
   SupportTicket,
@@ -151,6 +164,59 @@ export interface KreditApi {
     id: string,
     absentUserIds: string[],
   ): Promise<{ attendees: number; awarded: number }>;
+
+  // Progress: levels, badges, streaks and weekly quests
+  getProgress(): Promise<Progress>;
+
+  // Shared rides (fuel cost-share only, never a taxi)
+  /** Only call after the driver ticked the cost-share promise on screen. */
+  offerRide(input: NewRide): Promise<Ride>;
+  searchRides(query: { from: GeoPoint; to: GeoPoint; date?: string }): Promise<Ride[]>;
+  listMyRides(): Promise<{ driving: Ride[]; riding: Ride[] }>;
+  getRide(id: string): Promise<RideDetail>;
+  requestSeat(rideId: string, settle: RideSettle): Promise<RideBooking>;
+  respondToSeat(rideId: string, bookingId: string, accept: boolean): Promise<RideBooking>;
+  cancelSeat(rideId: string, bookingId: string): Promise<RideBooking>;
+  cancelRide(rideId: string): Promise<void>;
+  confirmArrival(rideId: string): Promise<RideDetail & { driverKarma: number }>;
+
+  // Skill exchange and freelance help
+  createSkill(input: NewSkillListing): Promise<SkillListing>;
+  setSkillStatus(id: string, status: 'active' | 'paused'): Promise<SkillListing>;
+  searchSkills(query: {
+    near: GeoPoint;
+    q?: string;
+    exchange?: 'money' | 'karma';
+  }): Promise<SkillListing[]>;
+  listMySkills(): Promise<{ listings: SkillListing[]; sessions: SkillSession[] }>;
+  requestSkill(
+    listingId: string,
+    exchange: 'money' | 'karma',
+    message: string,
+  ): Promise<SkillSession>;
+  respondToSkill(sessionId: string, accept: boolean): Promise<void>;
+  cancelSkill(sessionId: string): Promise<void>;
+  completeSkill(sessionId: string, stars: number): Promise<void>;
+
+  // Place ratings (hotels, homestays, villas, shops)
+  searchPlaces(query: { near: GeoPoint; q?: string; kind?: PlaceKind }): Promise<Place[]>;
+  addPlace(input: {
+    name: string;
+    kind: PlaceKind;
+    area?: string | null;
+    location: GeoPoint;
+  }): Promise<{ place: Place; existed: boolean }>;
+  getPlace(id: string): Promise<PlaceDetail>;
+  reviewPlace(
+    id: string,
+    input: {
+      perspective: Perspective;
+      stars: number;
+      tags: string[];
+      comment?: string | null;
+      location?: GeoPoint | null;
+    },
+  ): Promise<{ id: string; verifiedVisit: boolean; stars: number }>;
 }
 
 /** An error from the API, carrying the stable `rule` name for business-rule failures. */

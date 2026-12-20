@@ -125,7 +125,6 @@ export interface Offer {
   id: string;
   taskId: string;
   workerId: string;
-  matchScore: number;
   status: 'pending' | 'accepted' | 'declined' | 'expired' | 'superseded' | 'withdrawn';
   sentAt: string;
   expiresAt: string;
@@ -153,15 +152,6 @@ export interface TaskDetail {
   payment: Payment | null;
 }
 
-export interface ScoreBreakdown {
-  karma: number;
-  quality: number;
-  reliability: number;
-  mutual: number;
-  paidThisWeek: number;
-  nearness: number;
-}
-
 export interface SuggestedWorker {
   workerId: string;
   displayName: string | null;
@@ -172,8 +162,10 @@ export interface SuggestedWorker {
   hiredByContact: boolean;
   isNewWorker: boolean;
   distanceKm: number;
-  matchScore: number;
-  scoreBreakdown: ScoreBreakdown;
+  /** 1 = best fit. The app never shows how the rank is computed, only plain reasons. */
+  rank: number;
+  reasons: string[];
+  badges?: string[];
 }
 
 export interface WorkerOffer {
@@ -227,10 +219,18 @@ export interface Rating {
 
 export interface KarmaEvent {
   id: string;
-  source: 'job' | 'on_time' | 'no_show' | 'dispute' | 'event' | 'admin_adjustment';
+  source:
+    | 'job'
+    | 'on_time'
+    | 'no_show'
+    | 'dispute'
+    | 'event'
+    | 'ride'
+    | 'skill'
+    | 'vouch'
+    | 'admin_adjustment';
   sourceId: string | null;
   points: number;
-  weights: Record<string, unknown>;
   reason: string;
   createdAt: string;
 }
@@ -410,4 +410,175 @@ export interface SosResult {
   emergencyNumbers: readonly { label: string; number: string }[];
   emergencyContact: EmergencyContact | null;
   shareMessage: string;
+}
+
+/* ---------- Community: shared rides, skills, place ratings, progress ---------- */
+
+export type Vehicle = 'car' | 'bike' | 'scooter';
+export type RideSettle = 'upi' | 'karma';
+export type NamedPoint = GeoPoint & { label: string };
+
+export interface Ride {
+  id: string;
+  driverId: string;
+  vehicle: Vehicle;
+  from: NamedPoint;
+  to: NamedPoint;
+  departAt: string;
+  seats: number;
+  seatsLeft: number;
+  distanceKm: number;
+  fuel: {
+    totalPaise: number;
+    mileageKmpl: number;
+    pricePerLitrePaise: number;
+    sharePaiseIfFull: number;
+    sharePaiseIfOne: number;
+  };
+  note: string | null;
+  status: 'open' | 'full' | 'completed' | 'cancelled';
+  driver: { id: string; displayName: string | null; badges: string[] };
+}
+
+export interface RideBooking {
+  id: string;
+  rideId: string;
+  settle: RideSettle;
+  status: 'requested' | 'accepted' | 'declined' | 'cancelled' | 'completed';
+  sharePaise: number | null;
+  createdAt: string;
+}
+
+export interface RideDetail {
+  ride: Ride;
+  /** Shared only with riders the driver accepted. */
+  driverPhone: string | null;
+  viewerRole: 'driver' | 'rider' | 'viewer';
+  myBooking: RideBooking | null;
+  riders:
+    | (RideBooking & { rider: { id: string; displayName: string | null; phone: string | null } })[]
+    | null;
+  payTo: { upiVpa: string; name: string | null; upiLink: string } | null;
+}
+
+export interface NewRide {
+  vehicle: Vehicle;
+  from: NamedPoint;
+  to: NamedPoint;
+  departAt: string;
+  seats: number;
+  mileageKmpl?: number;
+  fuelPricePaise?: number;
+  note?: string | null;
+}
+
+export type SkillExchange = 'money' | 'karma' | 'either';
+
+export interface SkillListing {
+  id: string;
+  userId: string;
+  title: string;
+  description: string | null;
+  tags: string[];
+  exchange: SkillExchange;
+  ratePaise: number | null;
+  area: string | null;
+  remote: boolean;
+  status: 'active' | 'paused' | 'hidden';
+  createdAt: string;
+  distanceKm?: number;
+  provider?: { id: string; displayName: string | null; badges: string[] };
+}
+
+export interface NewSkillListing {
+  title: string;
+  description?: string | null;
+  tags?: string[];
+  exchange: SkillExchange;
+  ratePaise?: number | null;
+  location: GeoPoint;
+  area?: string | null;
+  remote?: boolean;
+}
+
+export interface SkillSession {
+  id: string;
+  listingId: string;
+  exchange: 'money' | 'karma';
+  message: string;
+  status: 'requested' | 'accepted' | 'declined' | 'cancelled' | 'completed';
+  stars: number | null;
+  completedAt: string | null;
+  createdAt: string;
+  role: 'provider' | 'learner';
+  title: string;
+  /** The phone number appears only after the helper accepts. */
+  otherPerson: { id: string | null; displayName: string | null; phone: string | null };
+}
+
+export type PlaceKind = 'hotel' | 'homestay' | 'villa' | 'restaurant' | 'shop' | 'other';
+export type Perspective = 'guest' | 'worker';
+
+export interface PlaceScore {
+  stars: number | null;
+  count: number;
+  tags: string[];
+}
+
+export interface Place {
+  id: string;
+  name: string;
+  kind: PlaceKind;
+  area: string | null;
+  lat: number;
+  lng: number;
+  distanceKm: number | null;
+  guests: PlaceScore;
+  workers: PlaceScore;
+}
+
+export interface PlaceReview {
+  id: string;
+  perspective: Perspective;
+  stars: number;
+  tags: string[];
+  comment: string | null;
+  verifiedVisit: boolean;
+  by: string;
+  mine: boolean;
+  at: string;
+}
+
+export interface PlaceDetail extends Place {
+  tagOptions: Record<Perspective, string[]>;
+  recent: PlaceReview[];
+}
+
+export interface Badge {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  earned: boolean;
+}
+
+export interface Quest {
+  id: string;
+  title: string;
+  icon: string;
+  progress: number;
+  goal: number;
+  done: boolean;
+}
+
+export interface Progress {
+  level: number;
+  levelName: string;
+  nextLevelName: string | null;
+  /** 0..1 */
+  toNextLevel: number;
+  streakWeeks: number;
+  badges: Badge[];
+  quests: Quest[];
+  questsResetAt: string;
 }
