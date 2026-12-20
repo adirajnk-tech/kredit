@@ -11,8 +11,10 @@ async function main() {
     poolMax: config.DATABASE_POOL_MAX,
   });
 
+  const log = (level: string) => (obj: object, msg?: string) =>
+    console.log(JSON.stringify({ level, time: Date.now(), msg, ...obj }));
   const app = await buildApp({
-    ctx: createContext(config, database.db),
+    ctx: createContext(config, database.db, { logger: { info: log('info'), warn: log('warn') } }),
     ping: database.ping,
     corsOrigins: config.CORS_ORIGINS,
     rateLimitPerMinute: config.RATE_LIMIT_PER_MINUTE,

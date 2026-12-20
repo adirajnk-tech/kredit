@@ -1,5 +1,6 @@
 /** The full database schema. One file per bounded context; see docs/architecture/data-model.md. */
 export * from './catalog.js';
+export * from './events.js';
 export * from './identity.js';
 export * from './jobs.js';
 export * from './karma.js';

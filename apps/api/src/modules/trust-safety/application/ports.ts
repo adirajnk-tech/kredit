@@ -1,3 +1,5 @@
+import type { Severity } from '../domain/risk-rules.js';
+
 export type DisputeKind = 'payment_not_received' | 'quality' | 'no_show' | 'safety' | 'other';
 export type DisputeOutcome = 'worker_at_fault' | 'customer_at_fault' | 'no_fault';
 
@@ -34,6 +36,8 @@ export interface Flag {
   id: string;
   userId: string;
   rule: string;
+  severity: Severity;
+  sourceId: string | null;
   details: Record<string, unknown>;
   status: FlagStatus;
   reviewedBy: string | null;
@@ -42,7 +46,13 @@ export interface Flag {
 }
 
 export interface FlagRepository {
-  raise(flag: Pick<Flag, 'id' | 'userId' | 'rule' | 'details' | 'createdAt'>): Promise<void>;
+  raise(
+    flag: Pick<Flag, 'id' | 'userId' | 'rule' | 'severity' | 'sourceId' | 'details' | 'createdAt'>,
+  ): Promise<void>;
+  /** True if the same rule already fired for this user and source (any status). */
+  exists(userId: string, rule: string, sourceId: string | null): Promise<boolean>;
+  openSeverities(userId: string): Promise<Severity[]>;
+  listForUser(userId: string, limit: number): Promise<Flag[]>;
   findById(id: string): Promise<Flag | null>;
   listByStatus(status: FlagStatus, limit: number): Promise<Flag[]>;
   review(
@@ -63,4 +73,28 @@ export interface AuditRepository {
     details: Record<string, unknown>;
     now: Date;
   }): Promise<void>;
+}
+
+export interface LocationPing {
+  id: string;
+  userId: string;
+  lat: number;
+  lng: number;
+  accuracyM: number | null;
+  mocked: boolean;
+  source: 'availability' | 'task_start' | 'task_complete' | 'event_check_in' | 'manual';
+  recordedAt: Date;
+}
+
+export interface LocationRepository {
+  record(ping: LocationPing): Promise<void>;
+  latest(userId: string): Promise<LocationPing | null>;
+}
+
+/** Read models for batch fraud detection. */
+export interface RiskQueries {
+  /** Confirmed paid jobs since `since` as customer-worker edges. */
+  paidEdgesSince(since: Date): Promise<{ customerId: string; workerId: string }[]>;
+  /** Confirmed paid jobs per day for each worker who had any in the window, oldest day first. */
+  dailyPaidCounts(since: Date, days: number): Promise<Map<string, number[]>>;
 }

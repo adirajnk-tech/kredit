@@ -12,7 +12,24 @@ import type { Db } from '../../src/infrastructure/database/client.js';
 import { MIGRATIONS_FOLDER } from '../../src/infrastructure/database/migrate.js';
 import * as schema from '../../src/infrastructure/database/schema/index.js';
 import { seedReferenceData } from '../../src/infrastructure/database/seed.js';
+import { LogNotifier } from '../../src/modules/notifications/infrastructure/notifiers.js';
+import type { FileStorage } from '../../src/modules/uploads/application/uploads.js';
 import { FixedClock } from '../../src/shared/domain/clock.js';
+
+class FakeStorage implements FileStorage {
+  readonly enabled = true;
+  owns(url: string) {
+    return url.startsWith('https://storage.test/');
+  }
+  async createUpload(path: string, contentType: string) {
+    return {
+      uploadUrl: `https://storage.test/upload/${path}`,
+      headers: { 'content-type': contentType },
+      publicUrl: `https://storage.test/${path}`,
+      expiresInSeconds: 7200,
+    };
+  }
+}
 
 export const TEST_CONFIG: AppConfig = loadConfig({
   NODE_ENV: 'test',
@@ -77,7 +94,9 @@ export async function createTestApp(start = new Date('2026-12-21T04:30:00Z')) {
   await seedReferenceData(db);
 
   const clock = new FixedClock(start);
-  const ctx = createContext(TEST_CONFIG, db, clock);
+  const notifier = new LogNotifier();
+  const storage = new FakeStorage();
+  const ctx = createContext(TEST_CONFIG, db, { clock, notifier, storage });
   const app = await buildApp({
     ctx,
     ping: database.ping,
@@ -94,6 +113,7 @@ export async function createTestApp(start = new Date('2026-12-21T04:30:00Z')) {
     db,
     ctx,
     clock,
+    notifier,
     async close() {
       await app.close();
       await database.close();

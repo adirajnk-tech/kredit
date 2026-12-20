@@ -1,0 +1,99 @@
+# Launch readiness
+
+What a strong team checks before real people in Goa rely on KREDIT. Each role owns its list. ✅ means done in this repository, ⬜ means still to do, 🔑 means it needs an account, key or decision from the founders.
+
+The pilot goal is narrow: **prove that workers and customers in North Goa will use Karma, and that it cannot be gamed cheaply**, at ₹0.
+
+## Product (product manager)
+
+| | Item |
+|---|---|
+| ✅ | Problem, users, scope and non-goals written down ([SRS](srs/SRS.md)) |
+| ✅ | Karma rules explainable to a worker in one sentence per rule ([karma.md](product/karma.md)) |
+| ✅ | Out of scope for the pilot: rides, gateway payments, lending, Aadhaar |
+| ⬜ | Pilot success metrics agreed: weekly paid jobs per active worker, repeat hire rate, share of jobs with confirmed UTR, flags per 100 jobs, invite conversion |
+| ⬜ | 20 to 30 workers and 10 villa or homestay hosts signed up before launch day (supply first) |
+| 🔑 | Fee model after the pilot (SRS Q-1) |
+
+## Design (product designer)
+
+| | Item |
+|---|---|
+| ⬜ | Design system: colours, type, spacing, components, light and dark (app PR) |
+| ⬜ | Every screen has empty, loading, error and offline states |
+| ⬜ | Worker screens usable by someone with low literacy: icons with words, big buttons, numbers over text |
+| ⬜ | Hindi, Konkani and Marathi copy reviewed by native speakers |
+| ⬜ | Five usability sessions with real workers in Panaji before launch |
+
+## Engineering (backend, app, platform)
+
+| | Item |
+|---|---|
+| ✅ | Clean architecture, strict TypeScript, one composition root ([overview](architecture/overview.md)) |
+| ✅ | Every multi-step write is atomic; double assignment impossible |
+| ✅ | Migrations committed and checked against the schema in CI |
+| ✅ | Docker image, Render blueprint, scheduled jobs in GitHub Actions |
+| ✅ | External services behind ports with safe defaults (push, storage, sign-in) |
+| ⬜ | Expo app for Android and web, with demo mode (app PR) |
+| ⬜ | Landing page with download and open-web-app links (landing PR) |
+| 🔑 | Render and Supabase accounts, `DATABASE_URL`, `HASH_PEPPER` stored in a password manager |
+| 🔑 | Firebase project for phone OTP and Google sign-in |
+
+## Quality (QA)
+
+| | Item |
+|---|---|
+| ✅ | Unit tests for every pure rule (Karma, ranking, statistics, risk rules, collusion graph, events) |
+| ✅ | Integration tests through real HTTP on real Postgres engines for every flow and every fraud rule |
+| ✅ | CI blocks merges on lint, types, migrations drift, tests on two databases, build |
+| ⬜ | Manual test script on three cheap Android phones (₹8–12k range) with slow 4G |
+| ⬜ | Bug bash with the founders: try to cheat Karma for one hour, file every hole |
+
+## Trust and safety (fraud analyst)
+
+| | Item |
+|---|---|
+| ✅ | No payment, no Karma; value floor; repeat-pair cap; daily cap; rater weights |
+| ✅ | Rules engine with severity, risk tiers and automatic hold ([fraud-and-risk.md](product/fraud-and-risk.md)) |
+| ✅ | Nightly collusion-ring and volume-spike sweeps |
+| ✅ | Admin can see risk, dismiss flags, freeze, suspend, correct, with an audit log |
+| ⬜ | One founder owns the flag queue daily during the pilot (target: reviewed within 24 hours) |
+| ⬜ | Track false positives; tune thresholds in `risk-rules.ts` after two weeks of data |
+
+## Security and privacy (security engineer, DPO)
+
+| | Item |
+|---|---|
+| ✅ | No Aadhaar; contacts stored only as keyed hashes; consent ledger; deletion endpoint |
+| ✅ | Token rotation with reuse detection; rate limits; security headers; secrets never in git |
+| ✅ | Location trail deleted with the account |
+| ⬜ | Privacy policy and terms in plain English and Hindi, linked from sign-up |
+| ⬜ | Grievance contact published (DPDP Rules 2025) |
+| ⬜ | Dependency and secret scanning turned on in GitHub (free for public repos) |
+
+## Legal and compliance (counsel)
+
+| | Item |
+|---|---|
+| ✅ | Karma called a reputation score, never a credit score ([ADR 0005](adr/0005-karma-is-reputation-not-credit.md)) |
+| ✅ | KREDIT never holds customer money ([ADR 0004](adr/0004-pilot-payments-upi-reference.md)) |
+| ⬜ | Sign-up limited to 18+ |
+| 🔑 | Company registration before any fee or gateway |
+
+## Operations and support
+
+| | Item |
+|---|---|
+| ✅ | Runbook for common incidents ([runbook.md](operations/runbook.md)) |
+| ⬜ | A WhatsApp number for support (personal number is fine for the pilot) |
+| ⬜ | Weekly review of disputes and flags with the founders |
+| ⬜ | Free uptime check (for example UptimeRobot) on `/health/ready` |
+
+## Growth (growth lead)
+
+| | Item |
+|---|---|
+| ⬜ | Landing page explains Karma in 10 seconds, in English and Hindi |
+| ⬜ | Shareable public Karma card link for workers (the API already serves it) |
+| ⬜ | Seed through 2 or 3 villa managers and one housing society in Porvorim |
+| ⬜ | Referral: a worker's first paid job through an invite gives both sides a visible badge (no money) |

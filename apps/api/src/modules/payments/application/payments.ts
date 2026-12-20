@@ -11,6 +11,13 @@ import { newId } from '../../../shared/security/crypto.js';
 import { assertTransition } from '../../jobs/domain/task.js';
 import { recordReliabilityEvent } from '../../karma/application/karma.js';
 import { KARMA_POLICY } from '../../karma/domain/karma-policy.js';
+import { notifyAfterCommit } from '../../notifications/application/notify.js';
+import { raiseSignals } from '../../trust-safety/application/risk.js';
+import {
+  amountMismatch,
+  jobTooFast,
+  newAccountBurst,
+} from '../../trust-safety/domain/risk-rules.js';
 import { normalizeUpiVpa } from '../../users/domain/user.js';
 
 /**
@@ -80,7 +87,7 @@ export async function reportPayment(
     throw new ValidationError('Invalid UPI ID', { field: 'payerVpa' });
   const now = ctx.clock.now();
 
-  return ctx.uow.run(async (repos) => {
+  const payment = await ctx.uow.run(async (repos) => {
     const task = await repos.tasks.findByIdForUpdate(taskId);
     if (!task || task.customerId !== actor.userId) throw new NotFoundError('Task', taskId);
     if (task.status !== 'completed' || !task.assignedWorkerId) {
@@ -104,6 +111,12 @@ export async function reportPayment(
       reportedAt: now,
     });
   });
+  notifyAfterCommit(ctx, [payment.payeeId], {
+    title: 'Payment recorded',
+    body: 'Check your UPI app and confirm the money arrived to earn Karma.',
+    data: { screen: 'task', taskId },
+  });
+  return payment;
 }
 
 /** The worker confirms the money arrived (or says it did not, which opens a dispute). */
@@ -143,6 +156,15 @@ export async function confirmPayment(
     const confirmed = await repos.payments.setStatus(payment.id, 'confirmed', now);
     await repos.tasks.update(taskId, { status: 'paid' }, now);
 
+    // Fraud checks on the completed, paid job (flags for review, never automatic punishment).
+    const worker = await repos.users.findById(actor.userId);
+    const lifetime = (await repos.karma.workerStats(actor.userId, now)).lifetimePaidJobs;
+    await raiseSignals(repos, now, actor.userId, taskId, [
+      jobTooFast(task.startedAt, task.completedAt, payment.amountPaise),
+      amountMismatch(payment.amountPaise, task.budgetPaise),
+      worker ? newAccountBurst(worker.createdAt, lifetime, now) : null,
+    ]);
+
     // On-time bonus: started within the grace period, with GPS presence proof.
     const graceMs = KARMA_POLICY.reliability.onTimeGraceMinutes * MINUTE_MS;
     const onTime =
@@ -158,6 +180,11 @@ export async function confirmPayment(
         reason: 'Arrived on time (code and location confirmed)',
       });
     }
+    notifyAfterCommit(ctx, [task.customerId], {
+      title: 'Payment confirmed',
+      body: 'Rate your worker to finish the job.',
+      data: { screen: 'task', taskId },
+    });
     return { payment: confirmed, dispute: null };
   });
 }

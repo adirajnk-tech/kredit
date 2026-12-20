@@ -7,6 +7,7 @@ import { presentMe } from '../../../shared/http/presenters.js';
 import { idParams } from '../../../shared/http/schemas.js';
 import {
   adjustKarma,
+  getUserRisk,
   grantRole,
   listDisputes,
   listFlags,
@@ -118,6 +119,19 @@ export const adminRoutes =
         },
       },
       async (request) => resolveDispute(ctx, actorOf(request), request.params.id, request.body),
+    );
+
+    app.get(
+      '/users/:id/risk',
+      {
+        schema: {
+          tags,
+          summary: 'Risk score, tier and flag history for a user',
+          security,
+          params: idParams,
+        },
+      },
+      async (request) => getUserRisk(ctx, request.params.id),
     );
 
     app.post(

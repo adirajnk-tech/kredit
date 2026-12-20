@@ -12,6 +12,7 @@ import {
 } from 'fastify-type-provider-zod';
 import type { AppContext } from './application/context.js';
 import { catalogRoutes } from './modules/catalog/http/routes.js';
+import { eventRoutes } from './modules/events/http/routes.js';
 import { identityRoutes } from './modules/identity/http/routes.js';
 import { jobRoutes } from './modules/jobs/http/routes.js';
 import { karmaRoutes, publicRoutes } from './modules/karma/http/routes.js';
@@ -19,11 +20,12 @@ import { paymentRoutes } from './modules/payments/http/routes.js';
 import { ratingRoutes } from './modules/ratings/http/routes.js';
 import { healthRoutes, internalRoutes } from './modules/system/http/routes.js';
 import { adminRoutes, disputeRoutes } from './modules/trust-safety/http/routes.js';
+import { uploadRoutes } from './modules/uploads/http/routes.js';
 import { userRoutes } from './modules/users/http/routes.js';
 import { authPlugin } from './shared/http/auth.js';
 import { registerErrorHandler } from './shared/http/error-handler.js';
 
-export const API_VERSION = '0.1.0';
+export const API_VERSION = '0.2.0';
 
 export interface AppOptions {
   ctx: AppContext;
@@ -87,6 +89,8 @@ export async function buildApp(options: AppOptions) {
       await v1.register(paymentRoutes(ctx));
       await v1.register(ratingRoutes(ctx));
       await v1.register(disputeRoutes(ctx));
+      await v1.register(eventRoutes(ctx));
+      await v1.register(uploadRoutes(ctx));
       await v1.register(publicRoutes(ctx));
       await v1.register(adminRoutes(ctx), { prefix: '/admin' });
     },

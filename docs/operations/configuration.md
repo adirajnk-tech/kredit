@@ -23,5 +23,22 @@ All settings are environment variables, validated at startup by [`config/env.ts`
 | `CRON_SECRET` | for cron | | ≥ 16 characters; required header value for `/internal/*` |
 | `RATE_LIMIT_PER_MINUTE` | | `120` | Per-IP request limit |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | | `10` | Per-IP limit on sign-in and refresh |
+| `PUSH_ENABLED` | | `false` | `true` sends push notifications through Expo; otherwise they are only logged |
+| `EXPO_ACCESS_TOKEN` | | | Optional Expo push access token (free) |
+| `SUPABASE_URL` | for uploads | | Supabase project URL; enables task photo uploads |
+| `SUPABASE_SERVICE_ROLE_KEY` | for uploads | | Server-only key used to sign upload URLs. Never ship it in the app. |
+| `STORAGE_BUCKET` | | `kredit-public` | Supabase Storage bucket for task photos |
+
+### Plug in later
+
+Everything below works without these keys, so the pilot can start at ₹0 and add them one by one:
+
+| Feature | Without the key | To turn on |
+|---|---|---|
+| Phone OTP and Google sign-in | Dev sign-in (`dev:<phone>`) outside production | Create a free Firebase project, set `FIREBASE_PROJECT_ID` |
+| Push notifications | Logged only | Set `PUSH_ENABLED=true` (optionally `EXPO_ACCESS_TOKEN`) |
+| Task photos | `POST /v1/uploads` answers `uploads_disabled` | Create a public bucket in Supabase Storage, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` |
+| Scheduled jobs | Offers expire only when read | Add repo secrets `KREDIT_API_URL`, `KREDIT_CRON_SECRET` |
+| Payment gateway (Razorpay) | Customer pays UPI directly and records the UTR | See [ADR 0004](../adr/0004-pilot-payments-upi-reference.md) and the roadmap |
 
 Generate secrets with `openssl rand -base64 48`.

@@ -12,6 +12,7 @@ export type NewTask = Pick<
   | 'addressText'
   | 'budgetPaise'
   | 'scheduledFor'
+  | 'photoUrls'
 >;
 
 export type TaskPatch = Partial<
@@ -24,6 +25,7 @@ export type TaskPatch = Partial<
     | 'startedAt'
     | 'startDistanceM'
     | 'completedAt'
+    | 'completeDistanceM'
     | 'closedAt'
     | 'cancelledAt'
     | 'cancelReason'

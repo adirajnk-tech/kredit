@@ -3,7 +3,11 @@ import { z } from 'zod';
 import type { AppContext } from '../../../application/context.js';
 import { actorOf } from '../../../shared/http/auth.js';
 import { presentMe, presentWorkerProfile } from '../../../shared/http/presenters.js';
-import { geoPointSchema, languageSchema } from '../../../shared/http/schemas.js';
+import {
+  deviceLocationSchema,
+  geoPointSchema,
+  languageSchema,
+} from '../../../shared/http/schemas.js';
 import {
   deleteAccount,
   getMe,
@@ -12,6 +16,7 @@ import {
   setAvailability,
   syncContacts,
   updateProfile,
+  updateWorkerLocation,
   upsertWorkerProfile,
 } from '../application/profile.js';
 import { CONSENT_PURPOSES } from '../domain/user.js';
@@ -92,11 +97,25 @@ export const userRoutes =
           tags: ['me'],
           summary: 'Go available or unavailable for work',
           security,
-          body: z.object({ isAvailable: z.boolean(), location: geoPointSchema.optional() }),
+          body: z.object({ isAvailable: z.boolean(), location: deviceLocationSchema.optional() }),
         },
       },
       async (request) =>
         presentWorkerProfile(await setAvailability(ctx, actorOf(request), request.body)),
+    );
+
+    app.post(
+      '/me/location',
+      {
+        config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+        schema: {
+          tags: ['me'],
+          summary: 'Report my current location while available (worker)',
+          security,
+          body: deviceLocationSchema,
+        },
+      },
+      async (request) => updateWorkerLocation(ctx, actorOf(request), request.body),
     );
 
     app.post(

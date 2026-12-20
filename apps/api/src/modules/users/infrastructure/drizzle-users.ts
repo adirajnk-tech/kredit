@@ -4,6 +4,7 @@ import {
   consents,
   contactHashes,
   devices,
+  locationPings,
   users,
   workerProfiles,
 } from '../../../infrastructure/database/schema/index.js';
@@ -93,6 +94,8 @@ export class DrizzleUserRepository implements UserRepository {
         updatedAt: now,
       })
       .where(eq(users.id, id));
+    // Location trails are personal data with no value to anyone else's history.
+    await this.db.delete(locationPings).where(eq(locationPings.userId, id));
   }
 }
 

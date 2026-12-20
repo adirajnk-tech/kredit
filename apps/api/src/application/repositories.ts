@@ -1,4 +1,5 @@
 import type { CategoryRepository } from '../modules/catalog/application/ports.js';
+import type { EventRepository } from '../modules/events/application/ports.js';
 import type { SessionRepository } from '../modules/identity/application/ports.js';
 import type {
   MessageRepository,
@@ -13,6 +14,8 @@ import type {
   AuditRepository,
   DisputeRepository,
   FlagRepository,
+  LocationRepository,
+  RiskQueries,
 } from '../modules/trust-safety/application/ports.js';
 import type {
   ConsentRepository,
@@ -44,6 +47,9 @@ export interface Repositories {
   disputes: DisputeRepository;
   flags: FlagRepository;
   audit: AuditRepository;
+  locations: LocationRepository;
+  riskQueries: RiskQueries;
+  events: EventRepository;
 }
 
 /** Runs `work` inside one database transaction. Everything commits or nothing does. */
