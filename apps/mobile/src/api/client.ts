@@ -6,7 +6,6 @@ import type {
   Dispute,
   EventCodes,
   EventDetail,
-  Flag,
   GeoPoint,
   JobCodes,
   KarmaSummary,
@@ -27,7 +26,6 @@ import type {
   SuggestedWorker,
   Task,
   TaskDetail,
-  UserRisk,
   WorkerOffer,
   WorkerProfile,
 } from './types';
@@ -117,13 +115,6 @@ export interface KreditApi {
     id: string,
     absentUserIds: string[],
   ): Promise<{ attendees: number; awarded: number }>;
-
-  // Admin
-  listFlags(): Promise<Flag[]>;
-  reviewFlag(flagId: string, status: 'dismissed' | 'actioned'): Promise<void>;
-  getUserRisk(userId: string): Promise<UserRisk>;
-  listDisputes(): Promise<Dispute[]>;
-  setKarmaFrozen(userId: string, frozen: boolean, reason: string): Promise<void>;
 }
 
 /** An error from the API, carrying the stable `rule` name for business-rule failures. */

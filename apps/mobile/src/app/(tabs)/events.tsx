@@ -53,7 +53,7 @@ export default function Events() {
   const near = me.user.home ?? me.worker?.location ?? PANAJI;
   const nearby = useAsync(() => api.listEvents(near), [near.lat, near.lng]);
   const mine = useAsync(() => api.listMyEvents(), []);
-  const canLead = me.user.roles.includes('leader') || me.user.roles.includes('admin');
+  const canLead = me.user.roles.includes('leader');
   const myIds = new Set(
     [...(mine.data?.leading ?? []), ...(mine.data?.joined ?? [])].map((e) => e.id),
   );

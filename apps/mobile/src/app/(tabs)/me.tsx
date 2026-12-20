@@ -50,11 +50,7 @@ export default function MeScreen() {
             <Text tone="soft">{u.phone ?? u.email}</Text>
             <Row wrap gap={space.xs} style={{ marginTop: space.xs }}>
               {u.roles.map((r) => (
-                <Badge
-                  key={r}
-                  label={r}
-                  tone={r === 'admin' ? 'danger' : r === 'leader' ? 'marigold' : 'brand'}
-                />
+                <Badge key={r} label={r} tone={r === 'leader' ? 'marigold' : 'brand'} />
               ))}
             </Row>
           </View>
@@ -99,18 +95,6 @@ export default function MeScreen() {
           <Text>Want work? Add your skills and UPI ID to start getting offers.</Text>
         </Card>
       )}
-
-      {u.roles.includes('admin') ? (
-        <>
-          <SectionTitle title="Admin" />
-          <Card onPress={() => router.push('/admin')} accessibilityLabel="Open trust and safety">
-            <Text variant="heading">🛡️ Trust and safety</Text>
-            <Text tone="soft" variant="small">
-              Fraud flags, risk tiers, disputes and Karma freezes.
-            </Text>
-          </Card>
-        </>
-      ) : null}
 
       <SectionTitle title="Privacy" />
       <Card>

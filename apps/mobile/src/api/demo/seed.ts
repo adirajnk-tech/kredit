@@ -1,12 +1,4 @@
-import type {
-  CommunityEvent,
-  Dispute,
-  Flag,
-  KarmaEvent,
-  Rating,
-  ScoreBreakdown,
-  Task,
-} from '../types';
+import type { CommunityEvent, KarmaEvent, Rating, ScoreBreakdown, Task } from '../types';
 
 /**
  * Sample data for demo mode: a small slice of North Goa. Every name and number is made up.
@@ -379,61 +371,5 @@ export const EVENTS: CommunityEvent[] = [
     capacity: 25,
     karmaPerPerson: 8,
     status: 'scheduled',
-  },
-];
-
-export const FLAGS: Flag[] = [
-  {
-    id: 'f1',
-    userId: 'w-joseph',
-    rule: 'start_far_from_task',
-    severity: 'medium',
-    sourceId: 'task-x1',
-    details: { distanceM: 2840 },
-    status: 'open',
-    createdAt: daysAgo(1),
-  },
-  {
-    id: 'f2',
-    userId: 'u-ring-1',
-    rule: 'collusion_ring',
-    severity: 'high',
-    sourceId: null,
-    details: { members: 4, internalJobs: 11, insularity: 0.92 },
-    status: 'open',
-    createdAt: daysAgo(0.5),
-  },
-  {
-    id: 'f3',
-    userId: 'u-fast',
-    rule: 'job_too_fast',
-    severity: 'medium',
-    sourceId: 'task-x2',
-    details: { minutes: 2, amountPaise: 150_000 },
-    status: 'open',
-    createdAt: daysAgo(0.2),
-  },
-  {
-    id: 'f4',
-    userId: 'u-gps',
-    rule: 'impossible_travel',
-    severity: 'high',
-    sourceId: null,
-    details: { km: 11.2, minutes: 2, kmh: 336 },
-    status: 'open',
-    createdAt: daysAgo(0.1),
-  },
-];
-
-export const DISPUTES: Dispute[] = [
-  {
-    id: 'd1',
-    taskId: 'task-x3',
-    raisedBy: 'w-anita',
-    kind: 'payment_not_received',
-    description: 'Customer says paid but no money came to my UPI.',
-    status: 'open',
-    outcome: null,
-    createdAt: daysAgo(0.7),
   },
 ];

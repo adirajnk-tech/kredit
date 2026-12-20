@@ -51,8 +51,6 @@ function Shell() {
         <Stack.Screen name="passport" options={{ title: 'Work Passport' }} />
         <Stack.Screen name="event/[id]" options={{ title: 'Event' }} />
         <Stack.Screen name="event/new" options={{ title: 'New event' }} />
-        <Stack.Screen name="admin/index" options={{ title: 'Trust and safety' }} />
-        <Stack.Screen name="admin/user" options={{ title: 'User risk' }} />
       </Stack>
       <StatusBar style="dark" />
     </View>

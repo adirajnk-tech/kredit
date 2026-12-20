@@ -3,7 +3,7 @@
  * server). Dates arrive as ISO strings. Money is integer paise.
  */
 
-export type Role = 'customer' | 'worker' | 'leader' | 'admin';
+export type Role = 'customer' | 'worker' | 'leader';
 export type Language = 'en' | 'hi' | 'kok' | 'mr';
 export type KarmaBand = 'new' | 'rising' | 'trusted' | 'top';
 export type RiskTier = 'clear' | 'watch' | 'hold';
@@ -324,26 +324,6 @@ export interface EventCodes {
 }
 
 export type Severity = 'low' | 'medium' | 'high';
-
-export interface Flag {
-  id: string;
-  userId: string;
-  rule: string;
-  severity: Severity;
-  sourceId: string | null;
-  details: Record<string, unknown>;
-  status: 'open' | 'dismissed' | 'actioned';
-  createdAt: string;
-}
-
-export interface UserRisk {
-  userId: string;
-  karmaFrozen: boolean;
-  status: string;
-  score: number;
-  tier: RiskTier;
-  flags: Flag[];
-}
 
 export interface Dispute {
   id: string;

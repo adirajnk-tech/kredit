@@ -1,16 +1,7 @@
 import type { KreditApi } from './client';
 import { ApiError } from './client';
 import type { TokenStore } from './token-store';
-import type {
-  CommunityEvent,
-  Dispute,
-  EventDetail,
-  Flag,
-  MeResponse,
-  Problem,
-  Session,
-  Task,
-} from './types';
+import type { CommunityEvent, EventDetail, MeResponse, Problem, Session, Task } from './types';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -186,14 +177,4 @@ export class HttpApi implements KreditApi {
   };
   completeEvent: KreditApi['completeEvent'] = (id, absentUserIds) =>
     this.post(`/events/${id}/complete`, { absentUserIds });
-
-  listFlags = () => this.items<Flag>('/admin/flags');
-  reviewFlag: KreditApi['reviewFlag'] = async (id, status) => {
-    await this.post(`/admin/flags/${id}/review`, { status });
-  };
-  getUserRisk: KreditApi['getUserRisk'] = (id) => this.get(`/admin/users/${id}/risk`);
-  listDisputes = () => this.items<Dispute>('/admin/disputes');
-  setKarmaFrozen: KreditApi['setKarmaFrozen'] = async (id, frozen, reason) => {
-    await this.post(`/admin/users/${id}/karma-freeze`, { frozen, reason });
-  };
 }

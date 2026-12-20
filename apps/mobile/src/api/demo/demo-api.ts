@@ -8,7 +8,6 @@ import type {
   CommunityEvent,
   Consent,
   EventDetail,
-  Flag,
   KarmaEvent,
   Me,
   Message,
@@ -22,10 +21,7 @@ import type {
 } from '../types';
 import categories from './categories.json';
 import {
-  CUSTOMERS,
-  DISPUTES,
   EVENTS,
-  FLAGS,
   INCOMING_OFFERS,
   ME_ID,
   MY_KARMA_EVENTS,
@@ -77,7 +73,7 @@ export class DemoApi implements KreditApi {
     language: 'en',
     area: 'Panaji',
     home: PANAJI,
-    roles: ['customer', 'worker', 'leader', 'admin'],
+    roles: ['customer', 'worker', 'leader'],
     status: 'active',
     createdAt: new Date(Date.now() - 40 * 86_400_000).toISOString(),
   };
@@ -98,7 +94,6 @@ export class DemoApi implements KreditApi {
   private karmaEvents: KarmaEvent[] = [...MY_KARMA_EVENTS];
   private events: CommunityEvent[] = EVENTS.map((e) => ({ ...e }));
   private attendance = new Map<string, Attendance[]>();
-  private flags: Flag[] = FLAGS.map((f) => ({ ...f }));
   private frozen = new Set<string>();
 
   constructor() {
@@ -828,39 +823,4 @@ export class DemoApi implements KreditApi {
     event.status = 'completed';
     return this.delay({ attendees: list.length, awarded });
   }
-
-  // Admin
-  async listFlags() {
-    return this.delay(this.flags.filter((f) => f.status === 'open'));
-  }
-  async reviewFlag(flagId: string, status: 'dismissed' | 'actioned') {
-    this.flags = this.flags.map((f) => (f.id === flagId ? { ...f, status } : f));
-  }
-  async getUserRisk(userId: string) {
-    const open = this.flags.filter((f) => f.userId === userId && f.status === 'open');
-    const score = open.reduce(
-      (s, f) => s + ({ low: 1, medium: 3, high: 6 } as const)[f.severity],
-      0,
-    );
-    return this.delay({
-      userId,
-      karmaFrozen: this.frozen.has(userId) || score >= 6,
-      status: 'active',
-      score,
-      tier: score >= 6 ? ('hold' as const) : score >= 3 ? ('watch' as const) : ('clear' as const),
-      flags: this.flags.filter((f) => f.userId === userId),
-    });
-  }
-  async listDisputes() {
-    return this.delay(DISPUTES);
-  }
-  async setKarmaFrozen(userId: string, frozen: boolean) {
-    if (frozen) this.frozen.add(userId);
-    else {
-      this.frozen.delete(userId);
-      this.flags = this.flags.map((f) => (f.userId === userId ? { ...f, status: 'dismissed' } : f));
-    }
-  }
 }
-
-export { CUSTOMERS };
