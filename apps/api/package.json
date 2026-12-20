@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "KREDIT backend API",
+  "files": [
+    "dist",
+    "drizzle"
+  ],
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "build": "tsc -p tsconfig.build.json",
