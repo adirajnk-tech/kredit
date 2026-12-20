@@ -9,6 +9,22 @@ export interface VerifiedIdentity {
   provider: 'firebase' | 'dev';
 }
 
+export interface AuthHandoff {
+  id: string;
+  codeHash: string;
+  /** base64url(SHA-256(verifier)) */
+  codeChallenge: string;
+  identityEnc: string;
+  expiresAt: Date;
+}
+
+export interface AuthHandoffRepository {
+  /** Also clears expired handoffs. */
+  create(h: AuthHandoff, now: Date): Promise<void>;
+  /** Returns and deletes the handoff, so a code works once. */
+  take(codeHash: string): Promise<AuthHandoff | null>;
+}
+
 export interface IdentityVerifier {
   verify(idToken: string): Promise<VerifiedIdentity>;
 }

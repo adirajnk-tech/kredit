@@ -57,6 +57,8 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | GET | `/health/ready` | no | Database is reachable |
 | POST | `/v1/auth/sign-in` | no | Exchange a Firebase ID token for KREDIT tokens |
 | POST | `/v1/auth/refresh` | no | Rotate a refresh token |
+| POST | `/v1/auth/handoff` | no | Website step of app sign-in: Firebase ID token + PKCE `codeChallenge` → one-time `code` (2 minutes) |
+| POST | `/v1/auth/handoff/redeem` | no | App step: `code` + `codeVerifier` → KREDIT tokens |
 | POST | `/v1/auth/sign-out` | yes | Revoke this session, or all with `everywhere: true` |
 | GET | `/v1/categories` | no | Service categories (4 languages) |
 | GET | `/v1/me` | yes | My account, worker profile and consents |

@@ -324,6 +324,8 @@ export class DemoApi implements KreditApi {
       isNewUser: this.me.displayName === null,
     });
   }
+  startHandoff: KreditApi['startHandoff'] = () => this.delay({ code: 'demo-handoff-code' });
+  redeemHandoff: KreditApi['redeemHandoff'] = () => this.signIn();
   async signOut() {
     this.signedIn = false;
   }

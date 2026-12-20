@@ -62,7 +62,9 @@ website. Free setup on Cloudflare:
 3. **Render:** set `ADMIN_PORTAL_URL` to the portal URL (invite links and CORS use it) and set
    `DATA_ENCRYPTION_KEY` (generate with `openssl rand -base64 48`, store it in the password manager
    next to `HASH_PEPPER`).
-4. **First owner:** from a computer with the production `DATABASE_URL` and secrets in `apps/api/.env`:
+4. **First owner (no terminal):** set `ADMIN_BOOTSTRAP_EMAIL` on Render, restart, and open the
+   invite link from the server log (see [go-live.md](go-live.md#step-6-become-the-first-admin-owner-5-minutes)).
+   Remove the variable afterwards. **Or** from a computer with the production `DATABASE_URL` and secrets in `apps/api/.env`:
 
    ```bash
    pnpm --filter @kredit/api admin:invite-owner you@example.com

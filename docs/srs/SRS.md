@@ -127,6 +127,8 @@ Priority: **M** = must, **S** = should, **C** = could. Status ✅ = implemented 
 | FR-AUTH-07 | The system shall record a hashed device fingerprint at sign-in for fraud checks. | M | ✅ |
 | FR-AUTH-08 | A development sign-in (`dev:<phone>`) shall exist for local use and shall be impossible to enable in production. | M | ✅ |
 | FR-AUTH-09 | Suspended or deleted accounts shall not be able to sign in or refresh. | M | ✅ |
+| FR-AUTH-10 | The Android and iPhone apps shall sign in through KREDIT's website: the website exchanges a Firebase ID token and the app's PKCE challenge for a one-time code valid 2 minutes, sent back only to the `kredit://` scheme; only the app holding the verifier can redeem it, once. (release 0.6, [ADR 0010](../adr/0010-app-sign-in-through-website.md)) | M | ✅ |
+| FR-AUTH-11 | The web app shall offer phone (SMS code with invisible reCAPTCHA) and Google sign-in through Firebase when the Firebase build variables are set, and test sign-in otherwise. (release 0.6) | M | ✅ |
 
 ### 3.2 Profiles, consent and contacts (`users` module)
 

@@ -1,6 +1,7 @@
 import type { Repositories, UnitOfWork } from '../../application/repositories.js';
 import { DrizzleCategoryRepository } from '../../modules/catalog/infrastructure/drizzle-categories.js';
 import { DrizzleEventRepository } from '../../modules/events/infrastructure/drizzle-events.js';
+import { DrizzleAuthHandoffRepository } from '../../modules/identity/infrastructure/drizzle-handoffs.js';
 import { DrizzleSessionRepository } from '../../modules/identity/infrastructure/drizzle-sessions.js';
 import {
   DrizzleMessageRepository,
@@ -53,6 +54,7 @@ export function createRepositories(db: Db): Repositories {
     consents: new DrizzleConsentRepository(db),
     contacts: new DrizzleContactRepository(db),
     sessions: new DrizzleSessionRepository(db),
+    authHandoffs: new DrizzleAuthHandoffRepository(db),
     categories: new DrizzleCategoryRepository(db),
     tasks: new DrizzleTaskRepository(db),
     offers: new DrizzleOfferRepository(db),

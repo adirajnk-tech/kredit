@@ -1,6 +1,9 @@
 import type { CategoryRepository } from '../modules/catalog/application/ports.js';
 import type { EventRepository } from '../modules/events/application/ports.js';
-import type { SessionRepository } from '../modules/identity/application/ports.js';
+import type {
+  AuthHandoffRepository,
+  SessionRepository,
+} from '../modules/identity/application/ports.js';
 import type {
   MessageRepository,
   OfferRepository,
@@ -54,6 +57,7 @@ export interface Repositories {
   consents: ConsentRepository;
   contacts: ContactRepository;
   sessions: SessionRepository;
+  authHandoffs: AuthHandoffRepository;
   categories: CategoryRepository;
   tasks: TaskRepository;
   offers: OfferRepository;

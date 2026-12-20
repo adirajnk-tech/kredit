@@ -67,7 +67,7 @@ export function requirePermission(actor: StaffActor, permission: Permission) {
 export async function createInvite(
   ctx: AppContext,
   inviter: StaffActor | null,
-  input: { email: string; role: StaffRole },
+  input: { email: string; role: StaffRole; via?: 'command_line' | 'startup' },
 ) {
   if (inviter) requirePermission(inviter, 'team.manage');
   else if (input.role !== 'owner') throw new ForbiddenError('The first account must be an owner');
@@ -93,7 +93,7 @@ export async function createInvite(
   await staffAudit(ctx, inviter?.staffId ?? null, 'staff.invite', 'staff_invite', invite.id, {
     email,
     role: input.role,
-    via: inviter ? 'portal' : 'command_line',
+    via: inviter ? 'portal' : (input.via ?? 'command_line'),
   });
   return {
     id: invite.id,
@@ -306,4 +306,15 @@ export async function getStaffMe(ctx: AppContext, actor: StaffActor) {
   const account = await ctx.repos.staff.findById(actor.staffId);
   if (!account) throw new UnauthenticatedError();
   return presentStaff(account);
+}
+
+/**
+ * First-owner set-up without a terminal: when ADMIN_BOOTSTRAP_EMAIL is set and the portal has
+ * no owner yet, each server start writes a fresh one-time owner invite link to the server log
+ * (private to whoever runs the server). Earlier links stop working. Once an owner exists this
+ * does nothing, and the variable can be removed.
+ */
+export async function bootstrapFirstOwner(ctx: AppContext, email: string) {
+  if ((await ctx.repos.staff.countActiveOwners()) > 0) return null;
+  return createInvite(ctx, null, { email, role: 'owner', via: 'startup' });
 }

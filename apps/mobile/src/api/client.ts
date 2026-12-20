@@ -66,6 +66,14 @@ export interface KreditApi {
     idToken: string,
     device: { fingerprint: string; platform: 'android' | 'ios' | 'web' },
   ): Promise<Session>;
+  /** Website step of app sign-in: returns a one-time code for the app (PKCE). */
+  startHandoff(idToken: string, codeChallenge: string): Promise<{ code: string }>;
+  /** App step: redeem the website's code with the PKCE verifier. */
+  redeemHandoff(
+    code: string,
+    codeVerifier: string,
+    device: { fingerprint: string; platform: 'android' | 'ios' | 'web' },
+  ): Promise<Session>;
   signOut(): Promise<void>;
 
   // Me

@@ -93,6 +93,24 @@ export class HttpApi implements KreditApi {
     return session;
   }
 
+  startHandoff: KreditApi['startHandoff'] = (idToken, codeChallenge) =>
+    this.request('POST', '/v1/auth/handoff', { idToken, codeChallenge }, false);
+
+  async redeemHandoff(
+    code: string,
+    codeVerifier: string,
+    device: { fingerprint: string; platform: 'android' | 'ios' | 'web' },
+  ) {
+    const session = await this.request<Session>(
+      'POST',
+      '/v1/auth/handoff/redeem',
+      { code, codeVerifier, device },
+      false,
+    );
+    await this.store(session);
+    return session;
+  }
+
   async signOut() {
     const refreshToken = await this.tokens.get();
     if (refreshToken) await this.post('/auth/sign-out', { refreshToken }).catch(() => undefined);

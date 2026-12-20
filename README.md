@@ -515,7 +515,7 @@ Everything runs on free tiers:
 | Sign-in | Firebase Auth | Phone OTP has a small free daily SMS quota; Google sign-in is free |
 | Scheduled jobs and CI | GitHub Actions | Free for public repositories |
 
-Step-by-step guide, including secrets and the first admin account: [docs/operations/deployment.md](docs/operations/deployment.md). Every environment variable: [docs/operations/configuration.md](docs/operations/configuration.md).
+**Founder's checklist to go live (no coding):** [docs/operations/go-live.md](docs/operations/go-live.md). Engineering detail, including secrets and the first admin account: [docs/operations/deployment.md](docs/operations/deployment.md). Every environment variable: [docs/operations/configuration.md](docs/operations/configuration.md).
 
 ---
 
@@ -548,7 +548,7 @@ Details and threat model: [docs/security/privacy-and-security.md](docs/security/
 | Understand rides, skills, place ratings, levels, voice | [Community features](docs/product/community.md) |
 | Know what is needed before launch | [Launch readiness](docs/launch-readiness.md) |
 | Build the app against the API | [API guide](docs/api/README.md) and `/docs` on a running server |
-| Run, deploy or operate it | [Local development](docs/operations/local-development.md) · [Deployment](docs/operations/deployment.md) · [Runbook](docs/operations/runbook.md) |
+| Run, deploy or operate it | [Local development](docs/operations/local-development.md) · [Go live](docs/operations/go-live.md) · [Deployment](docs/operations/deployment.md) · [Runbook](docs/operations/runbook.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ---

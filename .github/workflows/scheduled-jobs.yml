@@ -1,8 +1,8 @@
 name: Scheduled jobs
 
 # Free hosting has no scheduler, so GitHub Actions calls the API's internal job endpoints.
-# The calls also keep the free database active. Configure the repository secrets
-# KREDIT_API_URL (for example https://kredit-api.onrender.com) and KREDIT_CRON_SECRET.
+# The calls also keep the free database active. Configure the repository
+# variable KREDIT_API_URL (for example https://kredit-api.onrender.com) and secret KREDIT_CRON_SECRET.
 on:
   schedule:
     - cron: "*/10 * * * *" # expire stale offers
@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Call internal jobs
         env:
-          API_URL: ${{ secrets.KREDIT_API_URL }}
+          API_URL: ${{ vars.KREDIT_API_URL || secrets.KREDIT_API_URL }}
           CRON_SECRET: ${{ secrets.KREDIT_CRON_SECRET }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |

@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { api, isDemo, type MeResponse } from '@/api';
 import { tokenStore } from '@/api/token-store';
+import { signInThroughWebsite } from '@/auth/app-handoff';
 import { phoneAuth } from '@/auth/provider';
 import { deviceFingerprint, platform } from '@/lib/device';
 
@@ -21,6 +22,10 @@ interface SessionValue {
   setMode(mode: AppMode): void;
   /** Exchanges a verified phone for a KREDIT session. */
   signInWithPhone(phoneE164: string, code: string): Promise<{ isNewUser: boolean }>;
+  /** Google on the web: exchanges a Firebase ID token for a KREDIT session. */
+  signInWithIdToken(idToken: string): Promise<{ isNewUser: boolean }>;
+  /** Android and iPhone: signs in on KREDIT's website and comes back with a one-time code. */
+  signInViaWebsite(): Promise<{ isNewUser: boolean }>;
   signOut(): Promise<void>;
   refreshMe(): Promise<MeResponse | null>;
 }
@@ -60,16 +65,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, [refreshMe]);
 
-  const signInWithPhone = useCallback(
-    async (phoneE164: string, code: string) => {
-      const idToken = await phoneAuth.verify(phoneE164, code);
-      const session = await api.signIn(idToken, { fingerprint: deviceFingerprint(), platform });
+  const finishSignIn = useCallback(
+    async (session: { isNewUser: boolean; user: { displayName: string | null } }) => {
       if (isDemo) await tokenStore.set('demo');
       await refreshMe();
       return { isNewUser: session.isNewUser || !session.user.displayName };
     },
     [refreshMe],
   );
+
+  const signInWithIdToken = useCallback(
+    async (idToken: string) =>
+      finishSignIn(await api.signIn(idToken, { fingerprint: deviceFingerprint(), platform })),
+    [finishSignIn],
+  );
+
+  const signInWithPhone = useCallback(
+    async (phoneE164: string, code: string) =>
+      signInWithIdToken(await phoneAuth.verify(phoneE164, code)),
+    [signInWithIdToken],
+  );
+
+  const signInViaWebsite = useCallback(async () => {
+    const { code, verifier } = await signInThroughWebsite();
+    return finishSignIn(
+      await api.redeemHandoff(code, verifier, { fingerprint: deviceFingerprint(), platform }),
+    );
+  }, [finishSignIn]);
 
   const signOut = useCallback(async () => {
     await api.signOut();
@@ -80,8 +102,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, me, mode, setMode, signInWithPhone, signOut, refreshMe }),
-    [status, me, mode, signInWithPhone, signOut, refreshMe],
+    () => ({
+      status,
+      me,
+      mode,
+      setMode,
+      signInWithPhone,
+      signInWithIdToken,
+      signInViaWebsite,
+      signOut,
+      refreshMe,
+    }),
+    [status, me, mode, signInWithPhone, signInWithIdToken, signInViaWebsite, signOut, refreshMe],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
