@@ -3,7 +3,7 @@ import type { AppContext } from '../../../application/context.js';
 import { actorOf } from '../../../shared/http/auth.js';
 import { idParams } from '../../../shared/http/schemas.js';
 import { listReceivedRatings } from '../../ratings/application/ratings.js';
-import { getKarmaSummary, getPublicWorkerCard, getWorkPassport } from '../application/karma.js';
+import { getMyKarma, getPublicWorkerCard, getWorkPassport } from '../application/karma.js';
 
 /** Private Karma views for the signed-in user. */
 export const karmaRoutes =
@@ -17,11 +17,11 @@ export const karmaRoutes =
         onRequest: app.authenticate,
         schema: {
           tags: ['karma'],
-          summary: 'My 30-day Karma with every event explained',
+          summary: 'My 30-day Karma with every event explained in plain words',
           security,
         },
       },
-      async (request) => getKarmaSummary(ctx, actorOf(request).userId),
+      async (request) => getMyKarma(ctx, actorOf(request).userId),
     );
 
     app.get(

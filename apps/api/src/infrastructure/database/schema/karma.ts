@@ -26,7 +26,7 @@ export const karmaEvents = pgTable(
     index('karma_events_user_time_idx').on(t.userId, t.createdAt),
     check(
       'karma_events_source_ck',
-      sql`${t.source} in ('job','on_time','no_show','dispute','event','admin_adjustment','vouch')`,
+      sql`${t.source} in ('job','on_time','no_show','dispute','event','admin_adjustment','vouch','ride','skill')`,
     ),
   ],
 );

@@ -10,7 +10,10 @@ import {
 import { DrizzleKarmaRepository } from '../../modules/karma/infrastructure/drizzle-karma.js';
 import { DrizzleCandidateFinder } from '../../modules/matching/infrastructure/drizzle-candidate-finder.js';
 import { DrizzlePaymentRepository } from '../../modules/payments/infrastructure/drizzle-payments.js';
+import { DrizzlePlaceRepository } from '../../modules/places/infrastructure/drizzle-places.js';
 import { DrizzleRatingRepository } from '../../modules/ratings/infrastructure/drizzle-ratings.js';
+import { DrizzleRideRepository } from '../../modules/rides/infrastructure/drizzle-rides.js';
+import { DrizzleSkillRepository } from '../../modules/skills/infrastructure/drizzle-skills.js';
 import {
   DrizzleOpsQueries,
   DrizzleStaffInviteRepository,
@@ -67,6 +70,9 @@ export function createRepositories(db: Db): Repositories {
     tickets: new DrizzleTicketRepository(db),
     verifications: new DrizzleVerificationRepository(db),
     vouches: new DrizzleVouchRepository(db),
+    rides: new DrizzleRideRepository(db),
+    skills: new DrizzleSkillRepository(db),
+    places: new DrizzlePlaceRepository(db),
   };
 }
 

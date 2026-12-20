@@ -50,6 +50,14 @@ const envSchema = z
     EXPO_ACCESS_TOKEN: z.string().optional(),
     /** Turn on push notifications through the Expo push service. */
     PUSH_ENABLED: booleanString,
+    /**
+     * Optional WhatsApp alerts (Meta WhatsApp Cloud API). Paid per template message, so leave
+     * unset for the free pilot; the app's Share-on-WhatsApp links cost nothing.
+     */
+    WHATSAPP_TOKEN: z.string().optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+    WHATSAPP_TEMPLATE: z.string().default('kredit_alert'),
+    WHATSAPP_TEMPLATE_LANGUAGE: z.string().default('en'),
     /** Optional photo uploads through Supabase Storage. */
     SUPABASE_URL: z.url().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),

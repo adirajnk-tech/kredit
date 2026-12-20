@@ -147,7 +147,7 @@ describe('fraud and risk engine', () => {
     }
   });
 
-  it('shows the worker the customer’s reputation and the customer a score breakdown', async () => {
+  it('shows the worker the customer’s reputation and the customer plain reasons', async () => {
     const worker = await makeWorker(t, '+919833300041');
     const customer = await makeCustomer(t, '+919833300042');
     const task = await postTask(t, customer);
@@ -155,9 +155,10 @@ describe('fraud and risk engine', () => {
     const mine = suggested.body.items.find(
       (w: { workerId: string }) => w.workerId === worker.user.id,
     );
-    expect(Object.keys(mine.scoreBreakdown).sort()).toEqual(
-      ['karma', 'mutual', 'nearness', 'paidThisWeek', 'quality', 'reliability'].sort(),
-    );
+    // Plain reasons only: the ranking formula is never sent to the app.
+    expect(mine.scoreBreakdown).toBeUndefined();
+    expect(mine.matchScore).toBeUndefined();
+    expect(mine.reasons).toEqual(expect.arrayContaining(['Very close to you']));
     await customer.http.post(`/v1/tasks/${task.body.id}/offers`, { workerIds: [worker.user.id] });
     const offers = await worker.http.get('/v1/offers');
     expect(offers.body.items[0].customer).toMatchObject({
