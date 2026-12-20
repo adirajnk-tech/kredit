@@ -8,7 +8,8 @@ Plumbers, cooks, cleaners, electricians and helpers do millions of jobs every da
 
 | | |
 |---|---|
-| **Status** | Backend v0.2 (pilot): fraud engine, smarter matching, community events. Mobile and web app come next. |
+| **Status** | Pilot build: backend v0.2 (fraud engine, smarter matching, community events), app for Android, iOS and web, and a landing page |
+| **Try it** | Website and web app: `https://adirajnk-tech.github.io/kredit/` (demo mode until the live API is switched on) |
 | **Pilot** | North Goa (Panaji, Porvorim, Candolim, Calangute), plus a small Pune cohort |
 | **Cost to run** | ₹0 on free tiers (see [Deployment](docs/operations/deployment.md)) |
 | **Stack** | TypeScript, Node.js 22, Fastify, PostgreSQL, Drizzle ORM, Zod, Vitest |
@@ -334,6 +335,8 @@ kredit/
 │   ├── launch-readiness.md       checklist by role, from code to a user-ready product
 │   └── roadmap.md
 ├── apps/
+│   ├── landing/                  public landing page (what Karma is, download and open-app buttons)
+│   ├── mobile/                   the app for Android, iOS and web (Expo); see apps/mobile/README.md
 │   └── api/                      the backend service
 │       ├── src/
 │       │   ├── main.ts           process entry: config → database → server
@@ -368,7 +371,7 @@ kredit/
 └── .github/workflows/            CI and scheduled jobs
 ```
 
-`apps/` leaves room for `apps/mobile` (Expo) and `packages/` for shared code such as API types.
+`packages/` is reserved for shared code such as generated API types.
 
 ---
 
@@ -444,6 +447,16 @@ curl -s -X POST localhost:3000/v1/auth/sign-in \
 
 More, including a full walkthrough of a job with `curl`: [docs/operations/local-development.md](docs/operations/local-development.md).
 
+**The app** (no database or API needed, it starts in demo mode):
+
+```bash
+pnpm install
+pnpm --filter @kredit/mobile web           # app on http://localhost:8081
+scripts/build-site.sh / && npx serve site  # landing page + app as they are published
+```
+
+Point it at your local API with `EXPO_PUBLIC_API_URL=http://localhost:3000`. Details: [apps/mobile/README.md](apps/mobile/README.md).
+
 ---
 
 ## 10. Testing and quality
@@ -512,8 +525,8 @@ Details and threat model: [docs/security/privacy-and-security.md](docs/security/
 | Phase | What |
 |---|---|
 | **Done: backend v0.1** | Jobs, payments records, ratings, Karma ledger, Work Passport, admin |
-| **Now: backend v0.2** | Fraud engine and nightly sweeps, matching v2, community events, push and photo plug-points |
-| **Next: apps** | Expo (React Native) app for Android and web from one codebase, admin screens, landing page |
+| **Done: backend v0.2** | Fraud engine and nightly sweeps, matching v2, community events, push and photo plug-points |
+| **Now: apps** | Expo app for Android, iOS and web with every screen and demo mode; landing page; free APK and website builds |
 | **Pilot hardening** | Realtime chat, selfie check, Hindi and Konkani copy, error tracking |
 | **Later** | Gateway payments (Razorpay Route), partner Trust API, consented sharing with a licensed credit partner |
 
