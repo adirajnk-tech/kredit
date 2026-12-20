@@ -74,6 +74,7 @@ export async function exportMyData(ctx: AppContext, actor: Actor) {
     ridesJoined,
     skills,
     placeReviews,
+    reportsSent,
   ] = await Promise.all([
     ctx.repos.workerProfiles.findByUserId(user.id),
     ctx.repos.consents.latest(user.id),
@@ -89,6 +90,7 @@ export async function exportMyData(ctx: AppContext, actor: Actor) {
     ctx.repos.rides.listBookedBy(user.id, 500),
     ctx.repos.skills.listByUser(user.id),
     ctx.repos.places.listReviewsBy(user.id),
+    ctx.repos.reports.listByReporter(user.id),
   ]);
   return {
     exportedAt: now,
@@ -134,6 +136,13 @@ export async function exportMyData(ctx: AppContext, actor: Actor) {
       stars: r.stars,
       comment: r.comment,
       at: r.updatedAt,
+    })),
+    reportsSent: reportsSent.map((r) => ({
+      about: r.targetType,
+      reason: r.reason,
+      details: r.details,
+      status: r.status,
+      at: r.createdAt,
     })),
     supportRequests: tickets.map((t) => ({
       reference: t.reference,

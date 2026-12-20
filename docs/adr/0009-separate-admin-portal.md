@@ -15,7 +15,7 @@ problems for a real launch:
    worker's data.
 2. **The attack surface is public.** Anyone who installs the APK ships the admin code and can find
    the admin routes.
-3. **The founders asked for it.** Admin must be a separate product on its own URL with no sign-up.
+3. **The founder asked for it.** Admin must be a separate product on its own URL with no sign-up.
 
 ## Decision
 

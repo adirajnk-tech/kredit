@@ -31,6 +31,18 @@ already has 112 and their emergency contact on screen.
 3. If a job was involved, freeze the other person's Karma and suspend if there is any sign of harm.
 4. Write what happened as an internal note, then resolve.
 
+## Community reports
+
+Admin portal > Community. Work the queue top down: the most-reported items are first.
+
+1. Read the details and open the poster's profile (risk flags, earlier reports in the audit log).
+2. Anything unsafe or a money request: **Take down**, then on the profile freeze Karma or suspend
+   if it is a pattern. A single honest mistake gets a take-down only.
+3. Wrong reports: **Dismiss**. Several dismissed reports from the same reporter suggest
+   harassment; look at their profile.
+4. Reports about a person: act on their page (suspend, freeze), then **Mark handled**.
+5. Aim to clear the queue within a day; the app tells reporters "usually within a day".
+
 ## Verification queue
 
 Admin portal > Verification. Approve a selfie only if the face is clear and live (not a photo of

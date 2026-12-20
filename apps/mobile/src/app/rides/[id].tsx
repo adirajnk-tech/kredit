@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, errorMessage, type RideDetail, type RideSettle } from '@/api';
+import { ReportButton } from '@/components/ReportButton';
 import { SosButton } from '@/components/SosButton';
 import {
   Badge,
@@ -345,6 +346,10 @@ export default function RideScreen() {
       {(d.viewerRole === 'driver' || mine?.status === 'accepted') &&
       (ride.status === 'open' || ride.status === 'full') ? (
         <SosButton compact />
+      ) : null}
+
+      {d.viewerRole !== 'driver' ? (
+        <ReportButton targetType="ride" targetId={ride.id} what="this ride" />
       ) : null}
 
       <Text variant="small" tone="muted" center>

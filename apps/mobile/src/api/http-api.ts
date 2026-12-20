@@ -280,4 +280,5 @@ export class HttpApi implements KreditApi {
   addPlace: KreditApi['addPlace'] = (input) => this.post('/places', input);
   getPlace: KreditApi['getPlace'] = (id) => this.get(`/places/${id}`);
   reviewPlace: KreditApi['reviewPlace'] = (id, input) => this.post(`/places/${id}/reviews`, input);
+  reportContent: KreditApi['reportContent'] = (input) => this.post('/reports', input);
 }

@@ -11,6 +11,7 @@ import {
 } from './lib/api';
 import { navigate, useRoute } from './lib/router';
 import { Audit } from './pages/Audit';
+import { Community } from './pages/Community';
 import { Dashboard } from './pages/Dashboard';
 import { Disputes } from './pages/Disputes';
 import { Flags } from './pages/Flags';
@@ -60,6 +61,8 @@ export function App() {
         return <Verifications staff={staff} />;
       case 'flags':
         return <Flags staff={staff} />;
+      case 'community':
+        return <Community staff={staff} />;
       case 'disputes':
         return <Disputes staff={staff} />;
       case 'tickets':

@@ -12,6 +12,8 @@ export interface PlaceRepository {
   listReviews(placeIds: string[]): Promise<PlaceReview[]>;
   countReviewsBySince(userId: string, since: Date): Promise<number>;
   listReviewsBy(userId: string): Promise<PlaceReview[]>;
+  findReviewById(id: string): Promise<PlaceReview | null>;
+  deleteReview(id: string): Promise<void>;
   /** Right to erasure: a person's reviews go with their account. */
   deleteReviewsBy(userId: string): Promise<void>;
   findReview(

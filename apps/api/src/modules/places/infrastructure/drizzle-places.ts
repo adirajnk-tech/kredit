@@ -124,4 +124,13 @@ export class DrizzlePlaceRepository implements PlaceRepository {
   async deleteReviewsBy(userId: string) {
     await this.db.delete(placeReviews).where(eq(placeReviews.userId, userId));
   }
+
+  async findReviewById(id: string) {
+    const [row] = await this.db.select().from(placeReviews).where(eq(placeReviews.id, id)).limit(1);
+    return row ? toReview(row) : null;
+  }
+
+  async deleteReview(id: string) {
+    await this.db.delete(placeReviews).where(eq(placeReviews.id, id));
+  }
 }

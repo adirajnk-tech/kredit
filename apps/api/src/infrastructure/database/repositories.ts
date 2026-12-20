@@ -12,6 +12,10 @@ import { DrizzleCandidateFinder } from '../../modules/matching/infrastructure/dr
 import { DrizzlePaymentRepository } from '../../modules/payments/infrastructure/drizzle-payments.js';
 import { DrizzlePlaceRepository } from '../../modules/places/infrastructure/drizzle-places.js';
 import { DrizzleRatingRepository } from '../../modules/ratings/infrastructure/drizzle-ratings.js';
+import {
+  DrizzleCommunityAdminQueries,
+  DrizzleReportRepository,
+} from '../../modules/reports/infrastructure/drizzle-reports.js';
 import { DrizzleRideRepository } from '../../modules/rides/infrastructure/drizzle-rides.js';
 import { DrizzleSkillRepository } from '../../modules/skills/infrastructure/drizzle-skills.js';
 import {
@@ -73,6 +77,8 @@ export function createRepositories(db: Db): Repositories {
     rides: new DrizzleRideRepository(db),
     skills: new DrizzleSkillRepository(db),
     places: new DrizzlePlaceRepository(db),
+    reports: new DrizzleReportRepository(db),
+    communityAdmin: new DrizzleCommunityAdminQueries(db),
   };
 }
 

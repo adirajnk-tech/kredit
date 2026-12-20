@@ -1065,4 +1065,23 @@ export class DemoCommunity {
     if (!existing) this.reviews.push(review);
     return this.wait({ id: review.id, verifiedVisit: review.verifiedVisit, stars: review.stars });
   };
+
+  /* ---------------------------- Reports ---------------------------- */
+
+  private reported = new Set<string>();
+
+  reportContent: KreditApi['reportContent'] = async (input) => {
+    if (input.targetType === 'place_review') {
+      const own = this.reviews.find((r) => r.id === input.targetId)?.userId === ME_ID;
+      if (own) throw rule('own_content', 'You cannot report your own post');
+    }
+    const key = `${input.targetType}:${input.targetId}`;
+    const duplicate = this.reported.has(key);
+    this.reported.add(key);
+    return this.wait({
+      received: true,
+      duplicate,
+      message: 'Thank you. Our Goa team will look at this, usually within a day.',
+    });
+  };
 }

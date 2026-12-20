@@ -234,3 +234,55 @@ export interface VerificationSummary {
     expiresAt: string | null;
   }[];
 }
+
+export type ReportTarget = 'ride' | 'skill' | 'place' | 'place_review' | 'user';
+export interface ReportGroup {
+  targetType: ReportTarget;
+  targetId: string;
+  reporters: number;
+  reasons: { reason: string; count: number }[];
+  firstReportedAt: string;
+  details: string[];
+  target: { exists: boolean; label: string; ownerId: string | null; status: string };
+}
+export interface CommunityOverview {
+  windowDays: number;
+  stats: {
+    openRides: number;
+    ridesSince: number;
+    activeSkills: number;
+    sessionsSince: number;
+    places: number;
+    reviewsSince: number;
+    openReports: number;
+  };
+  rides: {
+    id: string;
+    driverId: string;
+    driverName: string | null;
+    fromLabel: string;
+    toLabel: string;
+    departAt: string;
+    seats: number;
+    status: string;
+    createdAt: string;
+  }[];
+  skills: {
+    id: string;
+    userId: string;
+    userName: string | null;
+    title: string;
+    exchange: string;
+    status: string;
+    createdAt: string;
+  }[];
+  places: {
+    id: string;
+    name: string;
+    kind: string;
+    area: string | null;
+    status: string;
+    reviews: number;
+    createdAt: string;
+  }[];
+}

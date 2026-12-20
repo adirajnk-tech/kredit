@@ -1040,4 +1040,5 @@ export class DemoApi implements KreditApi {
   getPlace: KreditApi['getPlace'] = (placeId) => this.community.getPlace(placeId);
   reviewPlace: KreditApi['reviewPlace'] = (placeId, input) =>
     this.community.reviewPlace(placeId, input);
+  reportContent: KreditApi['reportContent'] = (input) => this.community.reportContent(input);
 }

@@ -30,6 +30,9 @@ import type {
   Progress,
   PublicWorkerCard,
   Rating,
+  ReportReason,
+  ReportReceipt,
+  ReportTarget,
   Ride,
   RideBooking,
   RideDetail,
@@ -217,6 +220,14 @@ export interface KreditApi {
       location?: GeoPoint | null;
     },
   ): Promise<{ id: string; verifiedVisit: boolean; stars: number }>;
+
+  // Reports (staff review every one)
+  reportContent(input: {
+    targetType: ReportTarget;
+    targetId: string;
+    reason: ReportReason;
+    details?: string | null;
+  }): Promise<ReportReceipt>;
 }
 
 /** An error from the API, carrying the stable `rule` name for business-rule failures. */

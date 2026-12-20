@@ -212,4 +212,18 @@ describe('DemoApi plays the other person and enforces the same rules as the serv
     const again = await api.addPlace({ name: place!.name, kind: 'homestay', location: near });
     expect(again.existed).toBe(true);
   });
+
+  it('takes a report once and thanks the reporter', async () => {
+    const [ride] = await api.searchRides({
+      from: { lat: 15.4989, lng: 73.8278 },
+      to: { lat: 15.5937, lng: 73.8142 },
+    });
+    const target = { targetType: 'ride' as const, targetId: ride!.id, reason: 'unsafe' as const };
+    const first = api.reportContent(target);
+    await wait(300);
+    expect((await first).duplicate).toBe(false);
+    const second = api.reportContent(target);
+    await wait(300);
+    expect((await second).duplicate).toBe(true);
+  });
 });

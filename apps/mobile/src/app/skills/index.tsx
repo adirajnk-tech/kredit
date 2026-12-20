@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { api, errorMessage, type SkillListing, type SkillSession } from '@/api';
+import { ReportButton } from '@/components/ReportButton';
 import {
   Badge,
   Button,
@@ -128,6 +129,9 @@ function ListingCard({ listing, onAsked }: { listing: SkillListing; onAsked: () 
           />
         </View>
       )}
+      <View style={{ marginTop: space.xs }}>
+        <ReportButton targetType="skill" targetId={listing.id} what="this listing" />
+      </View>
     </Card>
   );
 }

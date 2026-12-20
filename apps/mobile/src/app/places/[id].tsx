@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api, errorMessage, type Perspective } from '@/api';
 import { PlaceScore } from '@/components/PlaceScore';
+import { ReportButton } from '@/components/ReportButton';
 import {
   Badge,
   Button,
@@ -86,6 +87,9 @@ export default function PlaceScreen() {
           <PlaceScore title="Rated by guests" score={p.guests} />
           <PlaceScore title="Rated by workers" score={p.workers} />
         </Row>
+        <View style={{ marginTop: space.sm }}>
+          <ReportButton targetType="place" targetId={p.id} what="this place" />
+        </View>
       </Card>
 
       <SectionTitle title="Rate this place" />
@@ -171,6 +175,9 @@ export default function PlaceScreen() {
               <Badge key={t} label={tagLabel(t)} />
             ))}
           </Row>
+          {r.mine ? null : (
+            <ReportButton targetType="place_review" targetId={r.id} what="this review" />
+          )}
         </View>
       ))}
     </Screen>

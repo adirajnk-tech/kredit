@@ -192,3 +192,43 @@ export const placeReviews = pgTable(
     check('place_reviews_stars_ck', sql`${t.stars} between 1 and 5`),
   ],
 );
+
+/**
+ * People report a ride, skill listing, place, review or person. Staff decide; nothing is hidden
+ * automatically. One open report per person per target.
+ */
+export const contentReports = pgTable(
+  'content_reports',
+  {
+    id: uuid('id').primaryKey(),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => users.id),
+    targetType: text('target_type').notNull(),
+    targetId: uuid('target_id').notNull(),
+    reason: text('reason').notNull(),
+    details: text('details'),
+    status: text('status').notNull().default('open'),
+    resolvedBy: uuid('resolved_by').references(() => staffAccounts.id),
+    resolvedAt: tstz('resolved_at'),
+    resolution: text('resolution'),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('content_reports_uq').on(t.reporterId, t.targetType, t.targetId),
+    index('content_reports_status_idx').on(t.status, t.createdAt),
+    index('content_reports_target_idx').on(t.targetType, t.targetId),
+    check(
+      'content_reports_target_ck',
+      sql`${t.targetType} in ('ride','skill','place','place_review','user')`,
+    ),
+    check(
+      'content_reports_reason_ck',
+      sql`${t.reason} in ('unsafe','scam','fake','offensive','wrong_info','other')`,
+    ),
+    check(
+      'content_reports_status_ck',
+      sql`${t.status} in ('open','removed','dismissed','actioned')`,
+    ),
+  ],
+);

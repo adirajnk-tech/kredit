@@ -1,6 +1,6 @@
 # Launch readiness
 
-What a strong team checks before real people in Goa rely on KREDIT. Each role owns its list. ✅ means done in this repository, ⬜ means still to do, 🔑 means it needs an account, key or decision from the founders.
+What a strong team checks before real people in Goa rely on KREDIT. Each role owns its list. ✅ means done in this repository, ⬜ means still to do, 🔑 means it needs an account, key or decision from the founder.
 
 The pilot goal is narrow: **prove that workers and customers in North Goa will use Karma, and that it cannot be gamed cheaply**, at ₹0.
 
@@ -47,7 +47,7 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 | ✅ | Integration tests through real HTTP on real Postgres engines for every flow and every fraud rule |
 | ✅ | CI blocks merges on lint, types, migrations drift, tests on two databases, build |
 | ⬜ | Manual test script on three cheap Android phones (₹8–12k range) with slow 4G |
-| ⬜ | Bug bash with the founders: try to cheat Karma for one hour, file every hole |
+| ⬜ | Bug bash with the founder: try to cheat Karma for one hour, file every hole |
 
 ## Trust and safety (fraud analyst)
 
@@ -97,7 +97,7 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 |---|---|
 | ✅ | Runbook for common incidents ([runbook.md](operations/runbook.md)) |
 | ⬜ | A WhatsApp number for support (personal number is fine for the pilot) |
-| ⬜ | Weekly review of disputes and flags with the founders |
+| ⬜ | Weekly review of disputes and flags with the founder |
 | ⬜ | Free uptime check (for example UptimeRobot) on `/health/ready` |
 
 ## Growth (growth lead)
