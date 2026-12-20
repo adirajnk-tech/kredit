@@ -1,0 +1,80 @@
+import { z } from 'zod';
+
+/**
+ * Runtime configuration, validated once at startup.
+ * Every variable is documented in `.env.example` and `docs/operations/configuration.md`.
+ */
+const booleanString = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true');
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    HOST: z.string().default('0.0.0.0'),
+    PORT: z.coerce.number().int().positive().default(3000),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+    PUBLIC_BASE_URL: z.url().default('http://localhost:3000'),
+    CORS_ORIGINS: z
+      .string()
+      .default('http://localhost:8081,http://localhost:19006')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      ),
+
+    DATABASE_URL: z.string().min(1),
+    DATABASE_SSL: booleanString,
+    DATABASE_POOL_MAX: z.coerce.number().int().positive().default(5),
+
+    JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+    JWT_ISSUER: z.string().default('kredit-api'),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+
+    /** Secret pepper for phone-number hashes (contact matching) and job OTPs. */
+    HASH_PEPPER: z.string().min(32, 'HASH_PEPPER must be at least 32 characters'),
+
+    /** Firebase project whose ID tokens are accepted (phone OTP and Google sign-in). */
+    FIREBASE_PROJECT_ID: z.string().optional(),
+    /** Accept `dev:<phone>` tokens instead of Firebase. Never allowed in production. */
+    AUTH_DEV_LOGIN: booleanString,
+
+    /** Shared secret for scheduled maintenance calls (GitHub Actions cron). */
+    CRON_SECRET: z.string().min(16).optional(),
+
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && env.AUTH_DEV_LOGIN) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AUTH_DEV_LOGIN'],
+        message: 'Dev login must be disabled in production',
+      });
+    }
+    if (!env.AUTH_DEV_LOGIN && !env.FIREBASE_PROJECT_ID) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['FIREBASE_PROJECT_ID'],
+        message: 'Set FIREBASE_PROJECT_ID, or enable AUTH_DEV_LOGIN outside production',
+      });
+    }
+  });
+
+export type AppConfig = z.infer<typeof envSchema>;
+
+export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${details}`);
+  }
+  return parsed.data;
+}

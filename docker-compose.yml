@@ -1,0 +1,36 @@
+# Local development stack: Postgres only. Run the API with `pnpm dev`.
+#   docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kredit
+      POSTGRES_PASSWORD: kredit
+      POSTGRES_DB: kredit
+    ports:
+      - "5432:5432"
+    volumes:
+      - kredit-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kredit"]
+      interval: 5s
+      retries: 10
+
+  # Optional: the API in a container, built like production.
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: apps/api/.env
+    environment:
+      DATABASE_URL: postgres://kredit:kredit@postgres:5432/kredit
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  kredit-pg:

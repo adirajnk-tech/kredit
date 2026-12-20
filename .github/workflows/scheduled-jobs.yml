@@ -1,0 +1,29 @@
+name: Scheduled jobs
+
+# Free hosting has no scheduler, so GitHub Actions calls the API's internal job endpoint.
+# The calls also keep the free database active. Configure the repository secrets
+# KREDIT_API_URL (for example https://kredit-api.onrender.com) and KREDIT_CRON_SECRET.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  expire-offers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Expire stale offers
+        env:
+          API_URL: ${{ secrets.KREDIT_API_URL }}
+          CRON_SECRET: ${{ secrets.KREDIT_CRON_SECRET }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Secrets not configured yet, skipping."
+            exit 0
+          fi
+          # A free instance may be asleep: allow time for a cold start.
+          curl --fail --silent --show-error --max-time 120 --retry 2 \
+            -X POST -H "x-cron-secret: $CRON_SECRET" "$API_URL/internal/jobs/expire-offers"

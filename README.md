@@ -1,3 +1,498 @@
 # KREDIT
 
-Earn Karma, Get Kredit. A trust and reputation platform for India's informal workforce.
+**Earn Karma, Get Kredit.** A trust and reputation platform for India's informal workforce.
+
+Plumbers, cooks, cleaners, electricians and helpers do millions of jobs every day, and almost none of that work leaves a record. KREDIT turns every verified, paid job into **Karma**, a live reputation score that workers carry with them, so a good worker new to an area can prove they are good, and a customer can hire with confidence.
+
+[![CI](https://github.com/adirajnk-tech/kredit/actions/workflows/ci.yml/badge.svg)](https://github.com/adirajnk-tech/kredit/actions/workflows/ci.yml)
+
+| | |
+|---|---|
+| **Status** | Backend v0.1 (pilot). Mobile and web app come next. |
+| **Pilot** | North Goa (Panaji, Porvorim, Candolim, Calangute), plus a small Pune cohort |
+| **Cost to run** | ₹0 on free tiers (see [Deployment](docs/operations/deployment.md)) |
+| **Stack** | TypeScript, Node.js 22, Fastify, PostgreSQL, Drizzle ORM, Zod, Vitest |
+
+---
+
+## Contents
+
+1. [KREDIT in plain words](#1-kredit-in-plain-words)
+2. [How a job works](#2-how-a-job-works)
+3. [How Karma works](#3-how-karma-works)
+4. [System architecture](#4-system-architecture)
+5. [Code architecture](#5-code-architecture)
+6. [Repository structure](#6-repository-structure)
+7. [Data model](#7-data-model)
+8. [API at a glance](#8-api-at-a-glance)
+9. [Run it locally](#9-run-it-locally)
+10. [Testing and quality](#10-testing-and-quality)
+11. [Deployment](#11-deployment)
+12. [Security and privacy](#12-security-and-privacy)
+13. [Documentation map](#13-documentation-map)
+14. [Roadmap](#14-roadmap)
+15. [Glossary](#15-glossary)
+
+---
+
+## 1. KREDIT in plain words
+
+> If you are not technical, this section and the next two are all you need.
+
+**The problem.** A plumber who moves from Belagavi to Panaji starts from zero. Nobody knows him, so nobody calls him, even if he has ten years of good work behind him. Customers, on the other side, hire strangers based on luck or a neighbour's word.
+
+**The idea.** Every time a worker finishes a job through KREDIT and is paid, the job is recorded and rated. That builds two things the worker owns:
+
+- **Karma**: a score from 0 to 1,000 that shows how good the worker is *right now*, based on the last 30 days.
+- **Work Passport**: a permanent record of every paid job, its category and its rating. It never expires.
+
+Workers share their public Karma page on WhatsApp. Customers see Karma, recent paid jobs, and whether someone in their own phone contacts has hired that worker before (a **trust link**).
+
+**Three kinds of people use one app:**
+
+```mermaid
+flowchart LR
+    C["Customer<br/>posts a job, pays, rates"] -->|hires| W["Worker<br/>does the job, earns Karma"]
+    W -->|rates| C
+    A["Admin<br/>handles disputes and fraud"] -.->|reviews| C
+    A -.->|reviews| W
+```
+
+**What makes Karma hard to fake.** Only real, paid jobs count; tiny jobs count for nothing; the same customer hiring the same worker over and over stops counting; two accounts on one phone earn nothing and get flagged. Section 3 explains each rule.
+
+**What KREDIT is not (yet).** It is not a credit score, a lender, or a payment company. Calling Karma a credit score would need a licence from the RBI, so the product says *reputation score* until a licensed partner is involved. See [ADR 0005](docs/adr/0005-karma-is-reputation-not-credit.md).
+
+---
+
+## 2. How a job works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant K as KREDIT
+    actor W as Worker
+
+    C->>K: Post a task (category, place, budget, time)
+    K-->>C: Ranked nearby workers (Karma, distance, trust links)
+    C->>K: Offer the task to up to 3 workers
+    K-->>W: New offer (approximate location only)
+    W->>K: Accept (first to accept wins)
+    Note over C,W: In-app chat, no phone numbers exchanged
+    W->>C: Arrives on site
+    C-->>W: Reads out the 4-digit START code
+    W->>K: Start job with the code (and GPS)
+    W->>C: Finishes the work
+    C-->>W: Reads out the 4-digit FINISH code
+    W->>K: Complete job with the code
+    C->>W: Pays by any UPI app (GPay, PhonePe, Paytm)
+    C->>K: Records the 12-digit UPI reference
+    W->>K: Confirms the money arrived
+    C->>K: Rates the worker (1 to 5 stars)
+    W->>K: Rates the customer
+    K-->>W: Karma updated, job added to the Work Passport
+```
+
+The **start and finish codes** prove the worker was really there. The **UPI reference plus the worker's confirmation** prove money changed hands, without KREDIT ever touching the money (pilot design, [ADR 0004](docs/adr/0004-pilot-payments-upi-reference.md)). Ratings are **blind**: neither side sees the other's rating until both have rated or 48 hours pass, so nobody can trade ratings.
+
+The task moves through these states ([details](docs/product/task-lifecycle.md)):
+
+```mermaid
+stateDiagram-v2
+    [*] --> open: customer posts
+    open --> offered: offers sent
+    offered --> offered: more offers
+    offered --> open: all declined or expired
+    offered --> assigned: a worker accepts
+    assigned --> in_progress: start code
+    assigned --> open: no-show reported
+    in_progress --> completed: finish code
+    completed --> paid: worker confirms payment
+    paid --> closed: both sides rated
+    open --> cancelled
+    offered --> cancelled
+    assigned --> cancelled
+    in_progress --> disputed
+    completed --> disputed
+    paid --> disputed
+    disputed --> paid: admin resolves
+    disputed --> closed: admin resolves
+    disputed --> cancelled: admin resolves
+    closed --> [*]
+    cancelled --> [*]
+```
+
+---
+
+## 3. How Karma works
+
+Karma is a **ledger**, like a bank passbook: every change is a separate line with its reason, and the score is the sum of the last 30 days. Nothing is ever edited in place, so every point can be explained to the worker (`GET /v1/me/karma`) and audited.
+
+**Points for one job** (recorded when the customer rates a paid job):
+
+```
+JobPoints = base(stars) × w_value × w_rater × w_repeat
+```
+
+| Factor | What it means | Values |
+|---|---|---|
+| `base` | The star rating | ★5 = 50, ★4 = 40, ★3 = 30, ★2 = −10, ★1 = −20 |
+| `w_value` | Job size, so ₹10 fake jobs are useless | under ₹100: 0 · ₹100–499: 0.6 · ₹500–1,999: 1.0 · ₹2,000+: 1.2 |
+| `w_rater` | How much we trust the person rating | new account (<14 days) or first paid job: 0.3 · normal: 1.0 · rater with Karma ≥ 600: 1.2 · rates everyone the same: ×0.5 |
+| `w_repeat` | Same customer hiring the same worker in 30 days | 1st: 1.0 · 2nd: 0.5 · 3rd and later: 0 |
+
+**Reliability events:** +5 for arriving on time (start code within 15 minutes of the scheduled time, GPS within 300 m), −15 for a no-show, −25 for losing a dispute.
+
+**The 30-day score:**
+
+```
+Karma = clamp(0, 1000, Σ points × w_age)     w_age falls from 1.0 today to 0.5 at day 30, then 0
+```
+
+| Band | Score |
+|---|---|
+| New | 0–99 |
+| Rising | 100–299 |
+| Trusted | 300–599 |
+| Top | 600–1,000 |
+
+**Anti-gaming rules built in today:** no payment, no Karma · minimum job value · repeat-pair cap · new-rater discount · uniform-rater discount · at most 8 Karma-earning jobs per worker per day · one UPI ID per worker · shared device or shared UPI between customer and worker earns 0 and raises flags for admin review · admin can freeze Karma (hides the worker from matching). All numbers live in one file: [`karma-policy.ts`](apps/api/src/modules/karma/domain/karma-policy.ts). Full rationale: [docs/product/karma.md](docs/product/karma.md).
+
+**Matching** ranks nearby available workers for a task:
+
+```
+MatchScore = 0.45 × Karma/1000 + 0.20 × paid jobs this week (capped at 10)/10 + 0.20 × trust link + 0.15 × nearness
+```
+
+One of the top 5 slots is reserved for a new worker (fewer than 5 paid jobs) so newcomers can start. [docs/product/matching.md](docs/product/matching.md)
+
+---
+
+## 4. System architecture
+
+```mermaid
+flowchart TB
+    subgraph Clients
+        APP["Mobile app<br/>Android / iOS<br/>(next phase)"]
+        WEB["Web app and admin panel<br/>(next phase)"]
+        PUB["Public Karma page<br/>shared on WhatsApp"]
+    end
+
+    subgraph Identity["Firebase Auth (free)"]
+        FB["Phone OTP and Google sign-in"]
+    end
+
+    subgraph Render["Render web service (free, Docker)"]
+        API["KREDIT API<br/>Node.js 22 + Fastify<br/>/v1 REST + OpenAPI at /docs"]
+    end
+
+    subgraph Supabase["Supabase Postgres (free, Mumbai)"]
+        DB[("PostgreSQL 16<br/>16 tables")]
+    end
+
+    GHA["GitHub Actions<br/>CI on every PR<br/>cron every 10 min"]
+    UPI["Any UPI app<br/>customer pays worker directly"]
+
+    APP -- "1. sign in" --> FB
+    FB -- "ID token" --> APP
+    APP -- "2. exchange ID token, then Bearer JWT" --> API
+    WEB --> API
+    PUB --> API
+    API -- "verify token signature<br/>(Google public keys)" --> FB
+    API -- "SQL over TLS" --> DB
+    GHA -- "expire stale offers" --> API
+    APP -. "upi:// deep link" .-> UPI
+```
+
+| Concern | Choice | Why | Decision record |
+|---|---|---|---|
+| Language and runtime | TypeScript on Node.js 22 | One language for backend and the upcoming React Native app; strong typing end to end | [ADR 0002](docs/adr/0002-technology-stack.md) |
+| HTTP framework | Fastify 5 | Fast, schema-first, first-class TypeScript, built-in logging | [ADR 0002](docs/adr/0002-technology-stack.md) |
+| Validation and API docs | Zod 4 + OpenAPI | One schema validates input and generates `/docs` | [ADR 0002](docs/adr/0002-technology-stack.md) |
+| Database | PostgreSQL + Drizzle ORM | Relational data suits a ledger and payments; Drizzle is typed SQL with plain SQL migrations | [ADR 0003](docs/adr/0003-postgres-drizzle-portable-hosting.md) |
+| Hosting | Render (API) + Supabase (DB) | Free tiers, Docker, Mumbai data residency; any Postgres and any container host work | [ADR 0003](docs/adr/0003-postgres-drizzle-portable-hosting.md) |
+| Sign-in | Firebase Auth, verified by the API | Free phone OTP and Google sign-in; KREDIT issues its own short-lived tokens | [ADR 0006](docs/adr/0006-authentication.md) |
+| Payments (pilot) | Direct UPI + reference + worker confirmation | ₹0, no licence, no KYC wait; a gateway can plug in later | [ADR 0004](docs/adr/0004-pilot-payments-upi-reference.md) |
+
+---
+
+## 5. Code architecture
+
+The backend is a **modular monolith** built with **clean architecture** ([ADR 0001](docs/adr/0001-modular-monolith-clean-architecture.md)). One deployable service, split into business modules, each split into four layers. Dependencies only point inwards.
+
+```mermaid
+flowchart LR
+    subgraph HTTP["http/ (adapters in)"]
+        R["Fastify routes<br/>Zod schemas<br/>presenters"]
+    end
+    subgraph APPL["application/ (use cases)"]
+        U["signIn, postTask,<br/>confirmPayment, submitRating...<br/>+ ports (interfaces)"]
+    end
+    subgraph DOM["domain/ (pure rules)"]
+        D["Karma engine, ranking,<br/>task state machine,<br/>job codes"]
+    end
+    subgraph INFRA["infrastructure/ (adapters out)"]
+        I["Drizzle repositories<br/>Firebase verifier<br/>JWT service"]
+    end
+    R --> U
+    U --> D
+    I -. implements ports .-> U
+    I --> D
+```
+
+| Layer | Knows about | Never imports | Example |
+|---|---|---|---|
+| `domain/` | Nothing but itself | Fastify, Drizzle, `process.env` | [`karma-engine.ts`](apps/api/src/modules/karma/domain/karma-engine.ts) |
+| `application/` | Domain + port interfaces | Fastify, Drizzle | [`payments.ts`](apps/api/src/modules/payments/application/payments.ts) |
+| `infrastructure/` | Ports, domain, Drizzle, external SDKs | HTTP | [`drizzle-jobs.ts`](apps/api/src/modules/jobs/infrastructure/drizzle-jobs.ts) |
+| `http/` | Use cases, Zod, Fastify | Drizzle | [`routes.ts`](apps/api/src/modules/jobs/http/routes.ts) |
+
+**Lifecycle of one request** (`POST /v1/tasks/:id/payment/confirm`):
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Route as http/routes.ts
+    participant Auth as auth plugin
+    participant UC as application/payments.ts
+    participant UoW as Unit of Work
+    participant Repo as Drizzle repositories
+    participant PG as Postgres
+
+    Client->>Route: POST with Bearer token and JSON
+    Route->>Auth: verify JWT, set request.actor
+    Route->>Route: Zod validates params and body
+    Route->>UC: confirmPayment(ctx, actor, taskId, input)
+    UC->>UoW: run(transaction)
+    UoW->>Repo: tasks.findByIdForUpdate (row lock)
+    Repo->>PG: SELECT ... FOR UPDATE
+    UC->>UC: domain rules (state machine, on-time check)
+    UoW->>Repo: payments.setStatus, tasks.update, karma.append
+    UoW->>PG: COMMIT (all or nothing)
+    UC-->>Route: result
+    Route-->>Client: 200 JSON (or RFC 9457 problem on error)
+```
+
+**Key patterns:**
+
+- **Ports and adapters.** Use cases depend on interfaces such as `TaskRepository` and `IdentityVerifier`. The single composition root, [`container.ts`](apps/api/src/container.ts), picks the implementations. Swapping Firebase or Postgres touches one file.
+- **Unit of Work.** Multi-step writes (accept an offer, confirm a payment, award Karma) run in one transaction with row locks, so two workers can never both win the same task.
+- **Injected clock.** Time comes from a `Clock` port, so tests can jump 31 days and watch Karma decay.
+- **Typed errors.** Use cases throw domain errors (`BusinessRuleError`, `NotFoundError`...). One handler turns them into [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem documents.
+- **Presenters.** Internal fields (auth ids, phone hashes, exact worker location) only leave through explicit output functions.
+
+More: [docs/architecture/overview.md](docs/architecture/overview.md).
+
+---
+
+## 6. Repository structure
+
+```text
+kredit/
+├── README.md                     ← you are here
+├── CONTRIBUTING.md               how to work on the code
+├── docs/                         all written documentation (index: docs/README.md)
+│   ├── srs/SRS.md                Software Requirements Specification
+│   ├── architecture/             system and code architecture, data model
+│   ├── product/                  Karma, matching, task lifecycle rules
+│   ├── api/                      API conventions and endpoint reference
+│   ├── operations/               configuration, local setup, deployment, runbook
+│   ├── security/                 privacy (DPDP), threat model
+│   ├── adr/                      Architecture Decision Records
+│   └── roadmap.md
+├── apps/
+│   └── api/                      the backend service
+│       ├── src/
+│       │   ├── main.ts           process entry: config → database → server
+│       │   ├── app.ts            builds the Fastify app (plugins, routes); no I/O
+│       │   ├── container.ts      composition root: wires adapters to ports
+│       │   ├── config/env.ts     validated environment variables
+│       │   ├── application/      AppContext, Repositories, UnitOfWork interfaces
+│       │   ├── shared/           cross-module code: errors, clock, geo, phone, crypto, HTTP plumbing
+│       │   ├── infrastructure/
+│       │   │   └── database/     Drizzle schema (one file per module), client, migrate, seed
+│       │   └── modules/          one folder per business capability
+│       │       ├── identity/     sign-in, sessions, token rotation
+│       │       ├── users/        profiles, worker profiles, consent, contacts, deletion
+│       │       ├── catalog/      skill categories (EN, HI, Konkani, Marathi)
+│       │       ├── jobs/         tasks, offers, start/finish codes, chat, no-shows
+│       │       ├── matching/     worker ranking and candidate search
+│       │       ├── payments/     UPI payment records and confirmation
+│       │       ├── ratings/      blind two-sided ratings
+│       │       ├── karma/        Karma engine, ledger, Work Passport, public card
+│       │       ├── trust-safety/ disputes, flags, admin actions, audit log
+│       │       └── system/       health checks, scheduled jobs
+│       │           (each module: domain/ application/ infrastructure/ http/)
+│       ├── drizzle/              generated SQL migrations (committed)
+│       ├── test/                 integration tests and test helpers
+│       ├── Dockerfile            production image
+│       └── .env.example          every setting, documented
+├── docker-compose.yml            local Postgres
+├── render.yaml                   free hosting blueprint
+└── .github/workflows/            CI and scheduled jobs
+```
+
+`apps/` leaves room for `apps/mobile` (Expo) and `packages/` for shared code such as API types.
+
+---
+
+## 7. Data model
+
+```mermaid
+erDiagram
+    users ||--o| worker_profiles : "may be a worker"
+    users ||--o{ devices : "signs in from"
+    users ||--o{ sessions : "has"
+    users ||--o{ consents : "grants"
+    users ||--o{ contact_hashes : "uploads"
+    users ||--o{ tasks : "posts as customer"
+    users ||--o{ tasks : "is assigned as worker"
+    categories ||--o{ tasks : "classifies"
+    tasks ||--o{ task_offers : "offered via"
+    tasks ||--o{ task_messages : "chat"
+    tasks ||--o| payments : "paid by"
+    tasks ||--o{ ratings : "rated in"
+    tasks ||--o{ disputes : "disputed in"
+    users ||--o{ karma_events : "earns"
+    users ||--o{ flags : "flagged in"
+    users ||--o{ audit_log : "acts in"
+```
+
+Money is stored as **integer paise** (₹1 = 100 paise). Locations are latitude and longitude columns (no PostGIS needed on free hosts). Full column reference: [docs/architecture/data-model.md](docs/architecture/data-model.md).
+
+---
+
+## 8. API at a glance
+
+Interactive docs run at **`/docs`** (Swagger UI) and the raw OpenAPI document at **`/docs/json`**. All business endpoints are under `/v1`.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /v1/auth/sign-in` · `POST /v1/auth/refresh` · `POST /v1/auth/sign-out` |
+| My account | `GET/PATCH/DELETE /v1/me` · `PUT /v1/me/worker-profile` · `PUT /v1/me/availability` · `POST /v1/me/consents` · `PUT /v1/me/contacts` |
+| Karma | `GET /v1/me/karma` · `GET /v1/me/passport` · `GET /v1/public/workers/:id` (no login) |
+| Tasks | `POST/GET /v1/tasks` · `GET /v1/tasks/:id` · `GET …/suggested-workers` · `POST …/offers` · `POST …/cancel` · `GET …/codes` · `POST …/start` · `POST …/complete` · `POST …/no-show` · `GET/POST …/messages` |
+| Offers (worker) | `GET /v1/offers` · `POST /v1/offers/:id/accept` · `POST /v1/offers/:id/decline` |
+| Payments | `GET …/payment-instructions` · `POST …/payment` · `POST …/payment/confirm` |
+| Ratings and disputes | `POST/GET /v1/tasks/:id/ratings` · `POST /v1/tasks/:id/disputes` |
+| Admin | flags, disputes, Karma freeze, suspend, roles, Karma adjustments under `/v1/admin` |
+| System | `GET /health/live` · `GET /health/ready` |
+
+Conventions (auth, errors, money, pagination, versioning) and the full table: [docs/api/README.md](docs/api/README.md).
+
+---
+
+## 9. Run it locally
+
+You need **Node.js 22**, **pnpm 10** (`corepack enable`), and **Docker** (or any local Postgres 16).
+
+```bash
+git clone https://github.com/adirajnk-tech/kredit.git && cd kredit
+pnpm install
+docker compose up -d                       # Postgres on localhost:5432
+cp apps/api/.env.example apps/api/.env     # dev login is on by default
+pnpm db:migrate && pnpm db:seed            # create tables, load 25 categories
+pnpm dev                                   # API on http://localhost:3000, docs at /docs
+```
+
+Try it without a phone, using the development sign-in (never enabled in production):
+
+```bash
+curl -s -X POST localhost:3000/v1/auth/sign-in \
+  -H 'content-type: application/json' \
+  -d '{"idToken":"dev:+919876543210"}'
+# → { "accessToken": "...", "refreshToken": "...", "user": {...}, "isNewUser": true }
+```
+
+More, including a full walkthrough of a job with `curl`: [docs/operations/local-development.md](docs/operations/local-development.md).
+
+---
+
+## 10. Testing and quality
+
+```bash
+pnpm test          # unit + integration tests (in-memory Postgres, no Docker needed)
+pnpm typecheck     # strict TypeScript
+pnpm lint          # Biome lint and format check
+```
+
+- **Unit tests** sit next to the code they test (`*.test.ts`) and cover the pure domain: Karma formula, decay, bands, ranking, state machine, job codes.
+- **Integration tests** in `apps/api/test/` drive the real HTTP API on a real Postgres engine ([PGlite](https://pglite.dev) in memory, or a real server when `TEST_DATABASE_URL` is set). They cover a full job from posting to Karma, auth token rotation and reuse detection, trust links, collusion flags, repeat-pair caps, disputes, admin actions, and data deletion.
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, typecheck, a check that migrations match the schema, the tests on both databases, the build, and a Docker build on every pull request.
+
+Strategy and conventions: [docs/architecture/testing.md](docs/architecture/testing.md).
+
+---
+
+## 11. Deployment
+
+Everything runs on free tiers:
+
+| Piece | Service | Free limit to know |
+|---|---|---|
+| API | [Render](https://render.com/docs/free) web service (Docker) | Sleeps after 15 minutes idle, about 1 minute to wake; 750 hours a month |
+| Database | [Supabase](https://supabase.com/pricing) Postgres, Mumbai | 500 MB; pauses after a week with no activity (the cron below keeps it active) |
+| Sign-in | Firebase Auth | Phone OTP has a small free daily SMS quota; Google sign-in is free |
+| Scheduled jobs and CI | GitHub Actions | Free for public repositories |
+
+Step-by-step guide, including secrets and the first admin account: [docs/operations/deployment.md](docs/operations/deployment.md). Every environment variable: [docs/operations/configuration.md](docs/operations/configuration.md).
+
+---
+
+## 12. Security and privacy
+
+- **No Aadhaar, ever.** No identity numbers are collected.
+- **Contacts are never stored.** Uploaded numbers are normalised and turned into keyed hashes (HMAC-SHA-256 with a server secret); raw numbers are discarded. Withdrawing consent deletes the hashes immediately.
+- **Consent ledger** for terms, privacy, contacts and location, as the DPDP Act 2023 and DPDP Rules 2025 expect.
+- **Account deletion** erases personal data and keeps only a pseudonymous id on ledgers so other people's histories stay correct (also required by Google Play and the App Store).
+- **Tokens.** 15-minute access tokens; refresh tokens are stored hashed, rotate on every use, and a reused token revokes the whole session family.
+- **Abuse limits.** Global and stricter sign-in rate limits, 5 wrong job codes lock the task, helmet security headers, logs redact tokens.
+- **Least exposure.** Workers see only an approximate task location until they accept; public Karma pages show no phone, UPI ID or earnings.
+
+Details and threat model: [docs/security/privacy-and-security.md](docs/security/privacy-and-security.md).
+
+---
+
+## 13. Documentation map
+
+| If you want to… | Read |
+|---|---|
+| Understand what we are building and why | [SRS](docs/srs/SRS.md) |
+| Understand the code design | [Architecture overview](docs/architecture/overview.md) |
+| Know why a technical choice was made | [Decision records](docs/adr/README.md) |
+| Change Karma or matching | [Karma](docs/product/karma.md) · [Matching](docs/product/matching.md) |
+| Build the app against the API | [API guide](docs/api/README.md) and `/docs` on a running server |
+| Run, deploy or operate it | [Local development](docs/operations/local-development.md) · [Deployment](docs/operations/deployment.md) · [Runbook](docs/operations/runbook.md) |
+| Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+---
+
+## 14. Roadmap
+
+| Phase | What |
+|---|---|
+| **Now: backend v0.1** | Everything in this repository |
+| **Next: apps** | Expo (React Native) app for Android and web from one codebase, admin panel, push notifications |
+| **Pilot hardening** | Ring detection job, push offers, image uploads, realtime chat, Hindi and Konkani copy |
+| **Later** | Gateway payments (Razorpay Route), community events, partner Trust API, consented sharing with a licensed credit partner |
+
+Full list: [docs/roadmap.md](docs/roadmap.md).
+
+---
+
+## 15. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Karma** | 0–1,000 reputation score over the last 30 days, built only from paid jobs |
+| **Work Passport** | Permanent history of a worker's paid jobs; never decays |
+| **Trust link** | Someone in your phone contacts paid this worker and rated them 4★ or more |
+| **Task** | A job a customer posts |
+| **Offer** | A task sent to a specific worker; expires after 15 minutes |
+| **Start / finish code** | 4-digit codes the customer reads out to prove the worker was there |
+| **UTR** | The 12-digit UPI transaction reference shown in every UPI app |
+| **Paise** | 1/100 of a rupee; all money in the API is in paise |
+| **Flag** | An automatic or manual signal of possible fraud, reviewed by an admin |
+| **ADR** | Architecture Decision Record: a short note on one technical decision and why |
+| **DPDP** | India's Digital Personal Data Protection Act, 2023 |
+

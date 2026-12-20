@@ -1,0 +1,66 @@
+export type DisputeKind = 'payment_not_received' | 'quality' | 'no_show' | 'safety' | 'other';
+export type DisputeOutcome = 'worker_at_fault' | 'customer_at_fault' | 'no_fault';
+
+export interface Dispute {
+  id: string;
+  taskId: string;
+  raisedBy: string;
+  kind: DisputeKind;
+  description: string;
+  status: 'open' | 'resolved';
+  outcome: DisputeOutcome | null;
+  resolvedBy: string | null;
+  resolutionNote: string | null;
+  createdAt: Date;
+  resolvedAt: Date | null;
+}
+
+export interface DisputeRepository {
+  create(
+    dispute: Omit<Dispute, 'status' | 'outcome' | 'resolvedBy' | 'resolutionNote' | 'resolvedAt'>,
+  ): Promise<Dispute>;
+  findById(id: string): Promise<Dispute | null>;
+  findOpenForTask(taskId: string): Promise<Dispute | null>;
+  listByStatus(status: Dispute['status'], limit: number): Promise<Dispute[]>;
+  resolve(
+    id: string,
+    input: { outcome: DisputeOutcome; resolvedBy: string; note: string; now: Date },
+  ): Promise<Dispute>;
+}
+
+export type FlagStatus = 'open' | 'dismissed' | 'actioned';
+
+export interface Flag {
+  id: string;
+  userId: string;
+  rule: string;
+  details: Record<string, unknown>;
+  status: FlagStatus;
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface FlagRepository {
+  raise(flag: Pick<Flag, 'id' | 'userId' | 'rule' | 'details' | 'createdAt'>): Promise<void>;
+  findById(id: string): Promise<Flag | null>;
+  listByStatus(status: FlagStatus, limit: number): Promise<Flag[]>;
+  review(
+    id: string,
+    status: Exclude<FlagStatus, 'open'>,
+    reviewerId: string,
+    now: Date,
+  ): Promise<Flag>;
+}
+
+export interface AuditRepository {
+  record(entry: {
+    id: string;
+    actorId: string | null;
+    action: string;
+    targetType: string;
+    targetId: string;
+    details: Record<string, unknown>;
+    now: Date;
+  }): Promise<void>;
+}

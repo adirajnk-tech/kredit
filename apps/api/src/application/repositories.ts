@@ -1,0 +1,52 @@
+import type { CategoryRepository } from '../modules/catalog/application/ports.js';
+import type { SessionRepository } from '../modules/identity/application/ports.js';
+import type {
+  MessageRepository,
+  OfferRepository,
+  TaskRepository,
+} from '../modules/jobs/application/ports.js';
+import type { KarmaRepository } from '../modules/karma/application/ports.js';
+import type { CandidateFinder } from '../modules/matching/application/ports.js';
+import type { PaymentRepository } from '../modules/payments/application/ports.js';
+import type { RatingRepository } from '../modules/ratings/application/ports.js';
+import type {
+  AuditRepository,
+  DisputeRepository,
+  FlagRepository,
+} from '../modules/trust-safety/application/ports.js';
+import type {
+  ConsentRepository,
+  ContactRepository,
+  DeviceRepository,
+  UserRepository,
+  WorkerProfileRepository,
+} from '../modules/users/application/ports.js';
+
+/**
+ * Every persistence port, bundled so a use case can run several of them in one transaction.
+ * Use cases depend on this interface only; the Drizzle implementation lives in infrastructure.
+ */
+export interface Repositories {
+  users: UserRepository;
+  workerProfiles: WorkerProfileRepository;
+  devices: DeviceRepository;
+  consents: ConsentRepository;
+  contacts: ContactRepository;
+  sessions: SessionRepository;
+  categories: CategoryRepository;
+  tasks: TaskRepository;
+  offers: OfferRepository;
+  messages: MessageRepository;
+  candidates: CandidateFinder;
+  payments: PaymentRepository;
+  ratings: RatingRepository;
+  karma: KarmaRepository;
+  disputes: DisputeRepository;
+  flags: FlagRepository;
+  audit: AuditRepository;
+}
+
+/** Runs `work` inside one database transaction. Everything commits or nothing does. */
+export interface UnitOfWork {
+  run<T>(work: (repos: Repositories) => Promise<T>): Promise<T>;
+}
