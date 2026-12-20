@@ -1,0 +1,24 @@
+{
+  "name": "kredit",
+  "private": true,
+  "description": "KREDIT: trust and reputation platform for India's informal workforce",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @kredit/api dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "db:generate": "pnpm --filter @kredit/api db:generate",
+    "db:migrate": "pnpm --filter @kredit/api db:migrate",
+    "db:seed": "pnpm --filter @kredit/api db:seed"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
+  }
+}
