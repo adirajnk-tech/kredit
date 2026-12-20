@@ -10,7 +10,7 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 |---|---|
 | ✅ | Problem, users, scope and non-goals written down ([SRS](srs/SRS.md)) |
 | ✅ | Karma rules explainable to a worker in one sentence per rule ([karma.md](product/karma.md)) |
-| ✅ | Out of scope for the pilot: rides, gateway payments, lending, Aadhaar |
+| ✅ | Out of scope for the pilot: gateway payments, lending, Aadhaar. Rides are in scope as fuel cost-sharing only ([community.md](product/community.md)) |
 | ⬜ | Pilot success metrics agreed: weekly paid jobs per active worker, repeat hire rate, share of jobs with confirmed UTR, flags per 100 jobs, invite conversion |
 | ⬜ | 20 to 30 workers and 10 villa or homestay hosts signed up before launch day (supply first) |
 | 🔑 | Fee model after the pilot (SRS Q-1) |
@@ -85,6 +85,10 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 | ✅ | Karma called a reputation score, never a credit score ([ADR 0005](adr/0005-karma-is-reputation-not-credit.md)) |
 | ✅ | KREDIT never holds customer money ([ADR 0004](adr/0004-pilot-payments-upi-reference.md)) |
 | ✅ | Sign-up limited to 18+ (birth year plus confirmation, enforced by the server) |
+| ✅ | Ride sharing built as cost-sharing only: app-computed fuel share, driver pays a share, 4 trips a day, `costShareOnly` promise recorded, never called a taxi |
+| ⬜ | Short opinion from a Goa lawyer on ride cost-sharing under the Motor Vehicles Act before public launch |
+| ✅ | Website contribution worded as voluntary support, not a charity donation, and kept out of the worker app |
+| ✅ | User pages show guidance only, no Karma or ranking formulas |
 | 🔑 | Company registration before any fee or gateway |
 
 ## Operations and support

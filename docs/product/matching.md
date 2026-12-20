@@ -1,6 +1,6 @@
 # Matching
 
-When a customer opens "suggested workers" for a task, the API finds eligible workers and ranks them. Code: [`ranking.ts`](../../apps/api/src/modules/matching/domain/ranking.ts) (pure) and [`drizzle-candidate-finder.ts`](../../apps/api/src/modules/matching/infrastructure/drizzle-candidate-finder.ts) (SQL).
+When a customer opens "suggested workers" for a task, the API finds eligible workers and ranks them. Since v0.5 the response carries only `rank` and plain `reasons` (for example "Very close to you"); the score and its breakdown stay on the server so the ranking cannot be gamed. Code: [`ranking.ts`](../../apps/api/src/modules/matching/domain/ranking.ts) (pure) and [`drizzle-candidate-finder.ts`](../../apps/api/src/modules/matching/infrastructure/drizzle-candidate-finder.ts) (SQL).
 
 ## Who is eligible
 

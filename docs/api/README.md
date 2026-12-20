@@ -108,6 +108,27 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | POST | `/v1/events/:id/check-in` | yes | Scan a code with GPS (`direction: in\|out`) |
 | POST | `/v1/events/:id/complete` | leader | Close the event and award Karma |
 | POST | `/v1/events/:id/cancel` | leader | Cancel the event |
+| GET | `/v1/me/progress` | yes | Level, streak, badges and weekly quests (no point values) |
+| POST | `/v1/rides` | verified adult | Offer seats on a trip (`costShareOnly: true` required); the server computes the fuel cost |
+| GET | `/v1/rides?fromLat&fromLng&toLat&toLng[&date]` | yes | Rides whose pickup and drop are each within 2.5 km |
+| GET | `/v1/rides/mine` | yes | Rides I drive and rides I joined |
+| GET | `/v1/rides/:id` | yes | Ride, my seat, riders (driver only), numbers after acceptance, UPI pay link after arrival |
+| POST | `/v1/rides/:id/book` | adult | Ask for a seat (`settle: upi\|karma`) |
+| POST | `/v1/rides/:id/bookings/:bookingId/accept\|decline` | driver | Answer a seat request |
+| POST | `/v1/rides/:id/bookings/:bookingId/cancel` | rider or driver | Cancel a seat |
+| POST | `/v1/rides/:id/cancel` | driver | Cancel the ride |
+| POST | `/v1/rides/:id/arrived` | rider | Confirm arrival; fixes the share or gives the driver Karma |
+| POST | `/v1/skills` | adult | List a skill (money, Karma or either) |
+| PATCH | `/v1/skills/:id` | owner | Edit, pause or resume |
+| GET | `/v1/skills?lat&lng[&q&exchange]` | yes | Skills within 15 km, plus online ones |
+| GET | `/v1/skills/mine` | yes | My listings and sessions (numbers after acceptance) |
+| POST | `/v1/skills/:id/request` | adult | Ask to learn (`exchange`, `message`) |
+| POST | `/v1/skill-sessions/:id/accept\|decline\|cancel` | yes | Answer or cancel a session |
+| POST | `/v1/skill-sessions/:id/complete` | learner | Confirm and rate (`stars`) |
+| GET | `/v1/places?lat&lng[&q&kind]` | yes | Places within 15 km with guest and worker scores |
+| POST | `/v1/places` | yes | Add a place (returns the existing one if it is a duplicate) |
+| GET | `/v1/places/:id` | yes | Place, tag options and recent reviews |
+| POST | `/v1/places/:id/reviews` | yes | Rate as `guest` or `worker`; within 300 m counts as a verified visit |
 | POST | `/v1/uploads` | yes | Get a signed URL to upload a task photo (needs storage configured) |
 | POST | `/v1/support/tickets` | yes | Ask for help, raise a grievance, or make a data request (access, correction, erasure, consent withdrawal) |
 | GET | `/v1/support/tickets` | yes | My requests |
@@ -147,6 +168,8 @@ Design: [ADR 0009](../adr/0009-separate-admin-portal.md). Every mutation is audi
 | POST | `/admin/v1/tickets/:id/messages` | tickets.reply (resolve needs tickets.resolve) | Reply, internal note, change status |
 | GET | `/admin/v1/team` · POST `/team/invites` · DELETE `/team/invites/:id` | team.manage | Members and invites |
 | POST | `/admin/v1/team/:id/role` · `/team/:id/status` | team.manage | Change role, disable |
+| POST | `/admin/v1/places/:id/hide` | users.moderate | Hide a place (reason audited) |
+| POST | `/admin/v1/skills/:id/hide` | users.moderate | Hide a skill listing (reason audited) |
 | GET | `/admin/v1/audit` | audit.read | Audit log (owners) |
 
 ## A full job with curl

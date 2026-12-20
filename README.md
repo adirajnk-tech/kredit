@@ -8,9 +8,9 @@ Plumbers, cooks, cleaners, electricians and helpers do millions of jobs every da
 
 | | |
 |---|---|
-| **Status** | Pilot build: backend v0.4 (fraud engine, smarter matching, community events, support and DPDP requests, verification levels, SOS, scam warnings, 18+ check, data download), app for Android, iOS and web, landing page, and a separate invite-only admin portal |
+| **Status** | Pilot build: backend v0.5 (fraud engine, smarter matching, community events, support and DPDP requests, verification levels, SOS, scam warnings, 18+ check, data download, shared rides, skill exchange, place ratings, levels and quests, WhatsApp alerts), app for Android, iOS and web with a voice assistant, landing page, and a separate invite-only admin portal |
 | **Try it** | Website and web app: `https://adirajnk-tech.github.io/kredit/` (demo mode until the live API is switched on) |
-| **Pilot** | North Goa (Panaji, Porvorim, Candolim, Calangute), plus a small Pune cohort |
+| **Pilot** | All of Goa, North and South |
 | **Cost to run** | ₹0 on free tiers (see [Deployment](docs/operations/deployment.md)) |
 | **Stack** | TypeScript, Node.js 22, Fastify, PostgreSQL, Drizzle ORM, Zod, Vitest |
 
@@ -202,6 +202,16 @@ New workers start straight away and can take 3 jobs; after that they need one ch
 ### Community events
 
 Community leaders run clean-ups and drives. People join, then check in and out by scanning a QR code on the leader's phone that **changes every 60 seconds** (a screenshot sent to a friend is useless a minute later) while their GPS is within 200 m. Only people who checked in and out earn Karma, capped at 50 event Karma per 30 days so events add to, but never replace, paid work. [docs/product/community-events.md](docs/product/community-events.md)
+
+### Community: rides, skills, places
+
+- **Shared rides:** a verified driver offers empty seats on a trip they are making anyway. The app computes the fuel cost (distance × 1.3 road factor ÷ mileage × petrol price, both clamped) and splits it between riders and the driver. Each rider chooses to pay their share by UPI or ride free so the driver earns a little capped Karma. Max 4 trips a day; cost-share only, never a fare.
+- **Skill exchange:** teach or learn for money or for Karma; Karma only when the learner confirms, capped, once a week per pair.
+- **Place ratings:** hotels, homestays and villas get two scores, from guests and from the people who work there; reviews written at the place count more.
+- **Levels, badges and quests:** Naya to Goa Star, weekly streaks and quests. The app never shows formulas or point values, only plain guidance.
+- **Voice and WhatsApp:** an "Ask KREDIT" voice screen (English and Hindi, spoken answers, free on-device speech) and optional WhatsApp alerts.
+
+Phone numbers are shared only after a seat or session is accepted. Details and every limit: [docs/product/community.md](docs/product/community.md).
 
 ---
 
@@ -420,6 +430,10 @@ Interactive docs run at **`/docs`** (Swagger UI) and the raw OpenAPI document at
 | Payments | `GET …/payment-instructions` · `POST …/payment` · `POST …/payment/confirm` |
 | Ratings and disputes | `POST/GET /v1/tasks/:id/ratings` · `POST /v1/tasks/:id/disputes` |
 | Events | `POST/GET /v1/events` · `GET /v1/events/mine` · `GET /v1/events/:id` · `POST …/join` · `POST …/leave` · `GET …/codes` · `POST …/check-in` · `POST …/complete` · `POST …/cancel` |
+| Rides | `POST/GET /v1/rides` · `GET /v1/rides/mine` · `GET /v1/rides/:id` · `POST …/book` · `POST …/bookings/:bookingId/accept\|decline\|cancel` · `POST …/cancel` · `POST …/arrived` |
+| Skills | `POST/GET /v1/skills` · `PATCH /v1/skills/:id` · `GET /v1/skills/mine` · `POST …/request` · `POST /v1/skill-sessions/:id/accept\|decline\|cancel\|complete` |
+| Places | `GET/POST /v1/places` · `GET /v1/places/:id` · `POST /v1/places/:id/reviews` |
+| Progress | `GET /v1/me/progress` (level, streak, badges, quests) |
 | Uploads | `POST /v1/uploads` (signed URL for task photos) |
 | Support | `POST/GET /v1/support/tickets` · help, grievances and DPDP data requests |
 | Admin portal | separate API under `/admin/v1`: invite-only staff accounts with 2FA, dashboard, people (masked), flags, disputes, support queue, team, audit log ([ADR 0009](docs/adr/0009-separate-admin-portal.md)) |
@@ -531,6 +545,7 @@ Details and threat model: [docs/security/privacy-and-security.md](docs/security/
 | Know why a technical choice was made | [Decision records](docs/adr/README.md) |
 | Change Karma or matching | [Karma](docs/product/karma.md) · [Matching](docs/product/matching.md) |
 | Understand fraud defence or events | [Fraud and risk](docs/product/fraud-and-risk.md) · [Community events](docs/product/community-events.md) |
+| Understand rides, skills, place ratings, levels, voice | [Community features](docs/product/community.md) |
 | Know what is needed before launch | [Launch readiness](docs/launch-readiness.md) |
 | Build the app against the API | [API guide](docs/api/README.md) and `/docs` on a running server |
 | Run, deploy or operate it | [Local development](docs/operations/local-development.md) · [Deployment](docs/operations/deployment.md) · [Runbook](docs/operations/runbook.md) |
@@ -545,7 +560,8 @@ Details and threat model: [docs/security/privacy-and-security.md](docs/security/
 | **Done: backend v0.1** | Jobs, payments records, ratings, Karma ledger, Work Passport, admin |
 | **Done: backend v0.2** | Fraud engine and nightly sweeps, matching v2, community events, push and photo plug-points |
 | **Now: apps** | Expo app for Android, iOS and web with every screen and demo mode; landing page; free APK and website builds |
-| **Pilot hardening** | Realtime chat, selfie check, Hindi and Konkani copy, error tracking |
+| **Done: v0.4–v0.5** | Admin portal, verification and safety, DPDP rights, shared rides, skill exchange, place ratings, levels and quests, voice assistant, WhatsApp alerts, website contribution QR |
+| **Pilot hardening** | Realtime chat, Hindi and Konkani copy everywhere, admin pages for rides, skills and places, error tracking |
 | **Later** | Gateway payments (Razorpay Route), partner Trust API, consented sharing with a licensed credit partner |
 
 Full list: [docs/roadmap.md](docs/roadmap.md).

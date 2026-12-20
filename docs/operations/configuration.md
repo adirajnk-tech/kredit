@@ -31,6 +31,12 @@ All settings are environment variables, validated at startup by [`config/env.ts`
 | `SUPABASE_URL` | for uploads | | Supabase project URL; enables task photo uploads |
 | `SUPABASE_SERVICE_ROLE_KEY` | for uploads | | Server-only key used to sign upload URLs. Never ship it in the app. |
 | `STORAGE_BUCKET` | | `kredit-public` | Supabase Storage bucket for task photos |
+| `WHATSAPP_TOKEN` | for WhatsApp | | WhatsApp Cloud API access token. With `WHATSAPP_PHONE_NUMBER_ID` set, alerts also go by WhatsApp to people who opted in. Meta charges per template message in India. |
+| `WHATSAPP_PHONE_NUMBER_ID` | for WhatsApp | | The sending number's id in Meta's WhatsApp Manager |
+| `WHATSAPP_TEMPLATE` | | `kredit_alert` | Approved utility template with two body parameters (title, text) |
+| `WHATSAPP_TEMPLATE_LANGUAGE` | | `en` | Template language code |
+
+Website build (GitHub repository **variables**, not secrets): `KREDIT_API_URL` points the web app at the live API; `DONATION_UPI_ID` and optional `DONATION_NAME` show the "Support KREDIT" UPI QR on the landing page.
 
 ### Plug in later
 
@@ -40,6 +46,8 @@ Everything below works without these keys, so the pilot can start at ₹0 and ad
 |---|---|---|
 | Phone OTP and Google sign-in | Dev sign-in (`dev:<phone>`) outside production | Create a free Firebase project, set `FIREBASE_PROJECT_ID` |
 | Push notifications | Logged only | Set `PUSH_ENABLED=true` (optionally `EXPO_ACCESS_TOKEN`) |
+| WhatsApp alerts | Push and in-app only; people can still share via free `wa.me` links | Set `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` (paid per message) |
+| Website contribution QR | "Opening soon" | Set repository variable `DONATION_UPI_ID` |
 | Task photos | `POST /v1/uploads` answers `uploads_disabled` | Create a public bucket in Supabase Storage, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` |
 | Scheduled jobs | Offers expire only when read | Add repo secrets `KREDIT_API_URL`, `KREDIT_CRON_SECRET` |
 | Payment gateway (Razorpay) | Customer pays UPI directly and records the UTR | See [ADR 0004](../adr/0004-pilot-payments-upi-reference.md) and the roadmap |
