@@ -17,7 +17,11 @@ import { identityRoutes } from './modules/identity/http/routes.js';
 import { jobRoutes } from './modules/jobs/http/routes.js';
 import { karmaRoutes, publicRoutes } from './modules/karma/http/routes.js';
 import { paymentRoutes } from './modules/payments/http/routes.js';
+import { placeRoutes } from './modules/places/http/routes.js';
+import { progressRoutes } from './modules/progress/http/routes.js';
 import { ratingRoutes } from './modules/ratings/http/routes.js';
+import { rideRoutes } from './modules/rides/http/routes.js';
+import { skillRoutes } from './modules/skills/http/routes.js';
 import { staffRoutes } from './modules/staff/http/routes.js';
 import { supportRoutes } from './modules/support/http/routes.js';
 import { healthRoutes, internalRoutes } from './modules/system/http/routes.js';
@@ -28,7 +32,7 @@ import { verificationRoutes } from './modules/verification/http/routes.js';
 import { authPlugin } from './shared/http/auth.js';
 import { registerErrorHandler } from './shared/http/error-handler.js';
 
-export const API_VERSION = '0.4.0';
+export const API_VERSION = '0.5.0';
 
 export interface AppOptions {
   ctx: AppContext;
@@ -105,6 +109,10 @@ export async function buildApp(options: AppOptions) {
       await v1.register(publicRoutes(ctx));
       await v1.register(supportRoutes(ctx));
       await v1.register(verificationRoutes(ctx));
+      await v1.register(rideRoutes(ctx));
+      await v1.register(skillRoutes(ctx));
+      await v1.register(placeRoutes(ctx));
+      await v1.register(progressRoutes(ctx));
     },
     { prefix: '/v1' },
   );

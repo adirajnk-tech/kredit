@@ -9,6 +9,13 @@ import { bandFor, computeJobKarma, scoreFromLedger, windowStart } from '../domai
 import { KARMA_POLICY } from '../domain/karma-policy.js';
 import type { KarmaSource } from './ports.js';
 
+/** Plain words for why a job earned nothing; the rule names stay internal. */
+const NO_KARMA_REASON = {
+  shared_device: 'No Karma: you and the customer used the same phone',
+  shared_upi: 'No Karma: the same UPI account paid and was paid',
+  daily_cap: 'No Karma: daily limit reached, keep it up tomorrow',
+} as const;
+
 export async function currentScore(repos: Repositories, userId: string, now: Date) {
   const events = await repos.karma.listSince(userId, windowStart(now));
   return scoreFromLedger(events, now);
@@ -83,9 +90,7 @@ export async function awardJobKarma(
       amountPaise: job.amountPaise,
       stars: job.stars,
     },
-    reason: result.blockedBy
-      ? `Job earned no Karma (${result.blockedBy})`
-      : `${job.stars}-star paid job`,
+    reason: result.blockedBy ? NO_KARMA_REASON[result.blockedBy] : `${job.stars}-star paid job`,
     createdAt: now,
   });
 
@@ -153,6 +158,29 @@ export async function getKarmaSummary(ctx: AppContext, userId: string) {
   };
 }
 
+/**
+ * The person's own view of their Karma: every event with its reason in plain words, but without
+ * the internal weights, so the scoring formula is never shown in the app.
+ */
+export async function getMyKarma(ctx: AppContext, userId: string) {
+  const summary = await getKarmaSummary(ctx, userId);
+  return {
+    score: summary.score,
+    band: summary.band,
+    frozen: summary.frozen,
+    windowDays: summary.windowDays,
+    maxScore: summary.maxScore,
+    computedAt: summary.computedAt,
+    events: summary.events.map((e) => ({
+      id: e.id,
+      source: e.source,
+      points: Math.round(e.points * 10) / 10,
+      reason: e.reason,
+      createdAt: e.createdAt,
+    })),
+  };
+}
+
 /** Lifetime Work Passport: permanent history, never decays. */
 export async function getWorkPassport(ctx: AppContext, userId: string) {
   const now = ctx.clock.now();
@@ -197,4 +225,43 @@ export async function getPublicWorkerCard(ctx: AppContext, userId: string) {
     },
     shareUrl: `${ctx.settings.publicBaseUrl}/v1/public/workers/${userId}`,
   };
+}
+
+/**
+ * Karma for community acts (shared rides, skill sessions): small, capped per 30 days so it adds
+ * to paid work but can never replace it. Frozen accounts earn nothing. Returns points awarded.
+ */
+export async function awardCommunityKarma(
+  repos: Repositories,
+  input: {
+    userId: string;
+    source: 'ride' | 'skill';
+    sourceId: string;
+    points: number;
+    capPer30Days: number;
+    reason: string;
+    now: Date;
+  },
+): Promise<number> {
+  const user = await repos.users.findById(input.userId);
+  if (!user || user.status !== 'active' || user.karmaFrozen) return 0;
+  if (await repos.karma.hasEventFor(input.userId, input.source, input.sourceId)) return 0;
+  const recent = await repos.karma.listSince(
+    input.userId,
+    new Date(input.now.getTime() - 30 * DAY_MS),
+  );
+  const used = recent.filter((e) => e.source === input.source).reduce((s, e) => s + e.points, 0);
+  const points = Math.max(0, Math.min(input.points, input.capPer30Days - used));
+  if (points <= 0) return 0;
+  await repos.karma.append({
+    id: newId(),
+    userId: input.userId,
+    source: input.source,
+    sourceId: input.sourceId,
+    points,
+    weights: { capRemaining: input.capPer30Days - used - points },
+    reason: input.reason,
+    createdAt: input.now,
+  });
+  return points;
 }

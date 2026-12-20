@@ -39,7 +39,8 @@ export default function TabsLayout() {
       />
       <Tabs.Screen name="jobs" options={{ title: 'Jobs', tabBarIcon: icon('🧾') }} />
       <Tabs.Screen name="karma" options={{ title: 'Karma', tabBarIcon: icon('✨') }} />
-      <Tabs.Screen name="events" options={{ title: 'Events', tabBarIcon: icon('🌱') }} />
+      <Tabs.Screen name="community" options={{ title: 'Community', tabBarIcon: icon('🤝') }} />
+      <Tabs.Screen name="events" options={{ title: 'Events', href: null }} />
       <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: icon('👤') }} />
     </Tabs>
   );

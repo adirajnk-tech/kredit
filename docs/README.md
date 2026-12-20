@@ -6,7 +6,7 @@ Start with the [project README](../README.md) for the big picture. This folder h
 |---|---|---|
 | [`srs/`](srs/) | What the system must do: every requirement with an ID | [SRS.md](srs/SRS.md) |
 | [`architecture/`](architecture/) | How the code is designed, the data model, the test strategy | [overview.md](architecture/overview.md) |
-| [`product/`](product/) | Business rules: Karma, matching, fraud and risk, verification and safety, community events, the task lifecycle | [karma.md](product/karma.md) |
+| [`product/`](product/) | Business rules: Karma, matching, fraud and risk, verification and safety, community events, rides, skills, place ratings, levels and voice, the task lifecycle | [karma.md](product/karma.md) |
 | [`api/`](api/) | API conventions and the endpoint reference | [README.md](api/README.md) |
 | [`operations/`](operations/) | Configuration, local setup, deployment, runbook | [deployment.md](operations/deployment.md) |
 | [`security/`](security/) | Privacy (DPDP), security controls, threat model | [privacy-and-security.md](security/privacy-and-security.md) |

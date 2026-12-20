@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { api, type KarmaEvent } from '@/api';
 import { KarmaRing } from '@/components/KarmaRing';
+import { BadgeGrid, LevelCard, QuestList } from '@/components/ProgressCard';
 import {
   Button,
   Card,
   ErrorBanner,
   Loading,
-  Meter,
   Row,
   Screen,
   SectionTitle,
@@ -25,38 +25,27 @@ const SOURCE_ICON: Record<KarmaEvent['source'], string> = {
   no_show: '🚫',
   dispute: '⚖️',
   event: '🌱',
+  ride: '🚗',
+  skill: '🎓',
+  vouch: '🤝',
   admin_adjustment: '🛠️',
 };
 
-function explain(e: KarmaEvent): string | null {
-  const w = e.weights as Record<string, number | string | null>;
-  if (e.source !== 'job' || w.base === undefined) return null;
-  const parts = [
-    `${w.stars}★ = ${w.base}`,
-    `size ×${w.value}`,
-    `rater ×${w.rater}`,
-    `repeat ×${w.repeat}`,
-  ];
-  if (w.blockedBy) parts.push(`blocked: ${w.blockedBy}`);
-  return parts.join(' · ');
-}
-
+/** Plain guidance only. How Karma is weighed stays private, so it cannot be gamed. */
 const TIPS = [
   ['✅', 'Ask every customer to record the UPI payment', 'Only confirmed payments count.'],
-  ['⏱️', 'Arrive on time and start with the code', '+5 for every on-time start.'],
-  ['⭐', 'Do great work', '5 stars earns 50 points on a ₹500 job.'],
-  ['🌱', 'Join community events', 'Up to 50 Karma a month from clean-ups and drives.'],
-  [
-    '🤝',
-    'Work for many customers',
-    'Repeat jobs for the same customer earn less, so variety helps.',
-  ],
+  ['⏱️', 'Arrive on time and start with the code', 'Being on time always helps.'],
+  ['⭐', 'Do great work', 'Happy customers and good ratings grow your Karma.'],
+  ['🌱', 'Join community events', 'Clean-ups and drives near you count too.'],
+  ['🚗', 'Share a ride or teach a skill', 'Helping people in Goa is noticed.'],
+  ['🤝', 'Work for many customers', 'Variety counts more than repeat jobs for one person.'],
 ] as const;
 
 export default function Karma() {
   const me = useMe();
   const karma = useAsync(() => api.getKarma(), []);
   const passport = useAsync(() => api.getPassport(), []);
+  const progress = useAsync(() => api.getProgress(), []);
   if (karma.loading && !karma.data) return <Loading label="Loading your Karma" />;
   if (karma.error && !karma.data) {
     return (
@@ -74,6 +63,7 @@ export default function Karma() {
       onRefresh={() => {
         karma.refresh();
         passport.reload();
+        progress.reload();
       }}
     >
       <Card style={{ alignItems: 'center', gap: space.sm }}>
@@ -84,8 +74,7 @@ export default function Karma() {
             : 'You are in the Top band 🎉'}
         </Text>
         <Text tone="soft" center variant="small">
-          Your score from the last {k.windowDays} days. Newer jobs count more, so keep working to
-          keep it high.
+          Your Karma shows your recent work. Keep working well to keep it high.
         </Text>
         {k.frozen ? (
           <Card tone="warning" style={{ alignSelf: 'stretch' }}>
@@ -115,13 +104,13 @@ export default function Karma() {
                 >
                   {bandColor[b.band].label}
                 </Text>
-                <Text variant="caption" tone="muted">
-                  {b.min}+
-                </Text>
               </View>
             ))}
         </Row>
       </Card>
+
+      {progress.data ? <LevelCard progress={progress.data} /> : null}
+      {progress.data ? <QuestList progress={progress.data} /> : null}
 
       {p ? (
         <Card onPress={() => router.push('/passport')} accessibilityLabel="Open Work Passport">
@@ -178,11 +167,6 @@ export default function Karma() {
                     <Text variant="small" tone="muted">
                       {relative(e.createdAt)}
                     </Text>
-                    {explain(e) ? (
-                      <Text variant="small" tone="soft">
-                        {explain(e)}
-                      </Text>
-                    ) : null}
                   </View>
                 </Row>
                 <Text variant="heading" tone={e.points >= 0 ? 'success' : 'danger'}>
@@ -219,22 +203,13 @@ export default function Karma() {
         ))}
       </Card>
 
+      {progress.data ? <BadgeGrid progress={progress.data} /> : null}
+
       <Card tone="info">
-        <Text variant="bodyStrong">How Karma is calculated</Text>
+        <Text variant="bodyStrong">Karma is a reputation, not a loan score</Text>
         <Text variant="small" tone="soft" style={{ marginTop: space.xs }}>
-          Points = stars × job size × how trusted the rater is × repeat factor. Then the last 30
-          days are added up, with newer points weighing more. Karma is a reputation score, not a
-          credit score.
+          It grows only from real, paid work and good deeds, and nobody can buy or transfer it.
         </Text>
-        <Row style={{ marginTop: space.sm }}>
-          <Text variant="small" style={{ width: 70 }}>
-            Score
-          </Text>
-          <Meter value={k.score / KARMA.max} tone="marigold" />
-          <Text variant="small" tone="soft">
-            {k.score}/1000
-          </Text>
-        </Row>
       </Card>
     </Screen>
   );

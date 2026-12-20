@@ -5,6 +5,8 @@ import { UnauthenticatedError } from '../../../shared/domain/errors.js';
 import { presentMe } from '../../../shared/http/presenters.js';
 import { idParams } from '../../../shared/http/schemas.js';
 import { cancelEvent } from '../../events/application/events.js';
+import { hidePlace } from '../../places/application/places.js';
+import { hideListing } from '../../skills/application/skills.js';
 import { TICKET_CHANNELS, TICKET_KINDS, TICKET_STATUSES } from '../../support/application/ports.js';
 import {
   getTicket,
@@ -193,6 +195,40 @@ export const staffRoutes =
           },
         },
         async (request) => unmaskUserField(ctx, staffOf(request), request.params.id, request.body),
+      );
+      secure.post(
+        '/places/:id/hide',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Hide a fake or abusive place listing',
+            security,
+            params: idParams,
+            body: z.object({ reason }),
+          },
+        },
+        async (request) => hidePlace(ctx, staffOf(request), request.params.id, request.body.reason),
+      );
+      secure.post(
+        '/skills/:id/hide',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Hide a skill listing that breaks the rules',
+            security,
+            params: idParams,
+            body: z.object({ reason }),
+          },
+        },
+        async (request) => {
+          const staff = staffOf(request);
+          requirePermission(staff, 'users.moderate');
+          const hidden = await hideListing(ctx, request.params.id);
+          await staffAudit(ctx, staff.staffId, 'skill.hide', 'skill_listing', request.params.id, {
+            reason: request.body.reason,
+          });
+          return hidden;
+        },
       );
       secure.get(
         '/verifications',

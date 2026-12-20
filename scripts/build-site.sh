@@ -11,6 +11,8 @@ rm -rf "$OUT" "$ROOT/apps/mobile/dist"
 
 mkdir -p "$OUT"
 cp -R "$ROOT/apps/landing/." "$OUT/"
+# "Support KREDIT" UPI QR from the DONATION_UPI_ID repository variable (optional).
+node "$ROOT/scripts/donation-qr.mjs" "$OUT/assets"
 cp -R "$ROOT/apps/mobile/dist" "$OUT/app"
 # GitHub Pages serves 404.html for unknown paths, so deep links into the app still open it.
 cp "$OUT/app/index.html" "$OUT/404.html"

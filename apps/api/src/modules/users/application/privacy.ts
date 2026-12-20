@@ -70,6 +70,10 @@ export async function exportMyData(ctx: AppContext, actor: Actor) {
     tickets,
     verifications,
     emergency,
+    ridesDriven,
+    ridesJoined,
+    skills,
+    placeReviews,
   ] = await Promise.all([
     ctx.repos.workerProfiles.findByUserId(user.id),
     ctx.repos.consents.latest(user.id),
@@ -81,6 +85,10 @@ export async function exportMyData(ctx: AppContext, actor: Actor) {
     ctx.repos.tickets.listForUser(user.id, 200),
     ctx.repos.verifications.listForUser(user.id),
     getEmergencyContact(ctx, user.id),
+    ctx.repos.rides.listByDriver(user.id, 500),
+    ctx.repos.rides.listBookedBy(user.id, 500),
+    ctx.repos.skills.listByUser(user.id),
+    ctx.repos.places.listReviewsBy(user.id),
   ]);
   return {
     exportedAt: now,
@@ -109,6 +117,23 @@ export async function exportMyData(ctx: AppContext, actor: Actor) {
       stars: r.stars,
       comment: r.comment,
       at: r.createdAt,
+    })),
+    rides: {
+      driven: ridesDriven.map((r) => ({
+        from: r.fromLabel,
+        to: r.toLabel,
+        departAt: r.departAt,
+        status: r.status,
+      })),
+      joined: ridesJoined.map((r) => ({ from: r.fromLabel, to: r.toLabel, departAt: r.departAt })),
+    },
+    skillListings: skills.map((l) => ({ title: l.title, exchange: l.exchange, status: l.status })),
+    placeReviews: placeReviews.map((r) => ({
+      placeId: r.placeId,
+      perspective: r.perspective,
+      stars: r.stars,
+      comment: r.comment,
+      at: r.updatedAt,
     })),
     supportRequests: tickets.map((t) => ({
       reference: t.reference,

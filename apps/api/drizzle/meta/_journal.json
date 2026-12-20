@@ -29,6 +29,13 @@
       "when": 1797777939634,
       "tag": "0003_privacy_verification_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797779299279,
+      "tag": "0004_rides_skills_places",
+      "breakpoints": true
     }
   ]
 }

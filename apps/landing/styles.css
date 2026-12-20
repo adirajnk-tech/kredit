@@ -287,8 +287,44 @@ section {
   margin-bottom: 8px;
 }
 
-.formula {
+.grow {
   margin-top: 32px;
+}
+.ticks {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.ticks li {
+  padding-left: 28px;
+  position: relative;
+  color: var(--ink-soft);
+}
+.ticks li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--brand);
+  font-weight: 800;
+}
+.donate {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  min-height: 160px;
+  align-content: center;
+}
+.donate img {
+  width: 220px;
+  height: 220px;
+  border-radius: 12px;
+}
+.donate .mono {
+  font-size: 0.9rem;
+  padding: 6px 12px;
 }
 .mono {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

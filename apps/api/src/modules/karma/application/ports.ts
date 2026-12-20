@@ -1,5 +1,13 @@
 export type KarmaSource =
-  'job' | 'on_time' | 'no_show' | 'dispute' | 'event' | 'admin_adjustment' | 'vouch';
+  | 'job'
+  | 'on_time'
+  | 'no_show'
+  | 'dispute'
+  | 'event'
+  | 'admin_adjustment'
+  | 'vouch'
+  | 'ride'
+  | 'skill';
 
 export interface KarmaEvent {
   id: string;

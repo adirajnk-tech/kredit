@@ -2,7 +2,8 @@ name: Website
 
 # Publishes the landing page at https://<owner>.github.io/kredit/ and the web app at /kredit/app/.
 # Free for public repositories. Set the repository variable KREDIT_API_URL to point the app at the
-# live API; without it the app runs in labelled demo mode.
+# live API; without it the app runs in labelled demo mode. Set DONATION_UPI_ID (and optionally
+# DONATION_NAME) to show the "Support KREDIT" UPI QR on the website.
 on:
   push:
     branches: [main]
@@ -10,6 +11,7 @@ on:
       - "apps/mobile/**"
       - "apps/landing/**"
       - "scripts/build-site.sh"
+      - "scripts/donation-qr.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -38,6 +40,8 @@ jobs:
         run: scripts/build-site.sh "/${{ github.event.repository.name }}"
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.KREDIT_API_URL }}
+          DONATION_UPI_ID: ${{ vars.DONATION_UPI_ID }}
+          DONATION_NAME: ${{ vars.DONATION_NAME }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

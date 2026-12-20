@@ -1,6 +1,6 @@
 import { haversineKm } from '@/domain/geo';
 import { bandFor, jobPoints, scoreFrom } from '@/domain/karma';
-import { matchScore } from '@/domain/matching';
+import { matchScore, topReasons } from '@/domain/matching';
 import { ApiError, type KreditApi } from '../client';
 import type {
   Attendance,
@@ -24,6 +24,7 @@ import type {
   WorkerProfile,
 } from '../types';
 import categories from './categories.json';
+import { DemoCommunity } from './community';
 import { assessMessage } from './scam';
 import {
   EVENTS,
@@ -103,6 +104,26 @@ export class DemoApi implements KreditApi {
   private checks: VerificationCheck[] = [];
   private tickets: SupportTicketDetail[] = [];
   private emergency: { name: string; phone: string } | null = null;
+  private community = new DemoCommunity({
+    meName: () => this.me.displayName ?? 'You',
+    myPhone: () => this.me.phone ?? '+919800000000',
+    myUpi: () => this.worker.upiVpa,
+    isVerified: () => this.verifiedLevel() >= 1,
+    verificationLevel: () => this.verifiedLevel(),
+    karmaEvents: () => this.karmaEvents,
+    addKarma: (e) => this.karmaEvents.unshift({ ...e, id: id('k'), createdAt: iso() }),
+    jobsPosted: () => [...this.jobs.values()].filter((j) => j.task.customerId === ME_ID).length,
+    fiveStarRatingsAt: () =>
+      this.karmaEvents
+        .filter((e) => e.source === 'job' && e.reason.startsWith('5-star'))
+        .map((e) => e.createdAt),
+  });
+
+  private verifiedLevel() {
+    const live = (k: VerificationCheck['kind']) =>
+      this.checks.some((c) => c.kind === k && c.status === 'approved');
+    return live('police') ? 3 : live('selfie') ? 1 : 0;
+  }
 
   constructor() {
     for (const t of MY_TASKS) {
@@ -122,7 +143,6 @@ export class DemoApi implements KreditApi {
         id: id('offer'),
         taskId: o.task.id,
         workerId: ME_ID,
-        matchScore: 0.71,
         status: 'pending',
         sentAt: iso(),
         expiresAt: iso(new Date(Date.now() + 15 * 60_000)),
@@ -253,7 +273,6 @@ export class DemoApi implements KreditApi {
           source: 'job',
           sourceId: t.id,
           points: p.points,
-          weights: { base: p.base, value: p.value, rater: p.rater, repeat: p.repeat, stars: 5 },
           reason: '5-star paid job',
           createdAt: iso(),
         });
@@ -570,16 +589,19 @@ export class DemoApi implements KreditApi {
           hiredByContact: w.hiredByContact,
           isNewWorker: w.lifetimePaidJobs < 5,
           distanceKm,
-          matchScore: matchScore(breakdown, w.onWatch),
-          scoreBreakdown: breakdown,
+          badges: w.lifetimePaidJobs >= 3 ? ['selfie'] : [],
+          reasons: topReasons(breakdown),
+          rank: 0,
+          score: matchScore(breakdown, w.onWatch),
         };
       })
       .filter((w) => w.distanceKm <= 15)
-      .sort((a, b) => b.matchScore - a.matchScore);
+      .sort((a, b) => b.score - a.score);
     // Reserve one top-5 slot for a newcomer, like the server does.
     const newcomer = ranked.findIndex((w) => w.isNewWorker);
     if (newcomer >= 5) ranked.splice(4, 0, ranked.splice(newcomer, 1)[0]!);
-    return this.delay(ranked.slice(0, 10), 350);
+    const top = ranked.slice(0, 10).map(({ score: _score, ...w }, i) => ({ ...w, rank: i + 1 }));
+    return this.delay(top, 350);
   }
 
   async sendOffers(taskId: string, workerIds: string[]) {
@@ -594,7 +616,6 @@ export class DemoApi implements KreditApi {
       id: id('offer'),
       taskId,
       workerId,
-      matchScore: 0.7,
       status: 'pending',
       sentAt: iso(),
       expiresAt: iso(new Date(Date.now() + 15 * 60_000)),
@@ -647,7 +668,6 @@ export class DemoApi implements KreditApi {
       source: 'on_time',
       sourceId: taskId,
       points: 5,
-      weights: {},
       reason: 'Arrived on time',
       createdAt: iso(),
     });
@@ -986,4 +1006,38 @@ export class DemoApi implements KreditApi {
     event.status = 'completed';
     return this.delay({ attendees: list.length, awarded });
   }
+
+  // Community features live in ./community.ts to keep this file readable.
+  getProgress: KreditApi['getProgress'] = () => this.community.getProgress();
+  offerRide: KreditApi['offerRide'] = (input) => this.community.offerRide(input);
+  searchRides: KreditApi['searchRides'] = (query) => this.community.searchRides(query);
+  /** Demo only: rides leaving soon anywhere, shown before a route is chosen. */
+  upcomingRides = () => this.community.upcomingRides();
+  listMyRides: KreditApi['listMyRides'] = () => this.community.listMyRides();
+  getRide: KreditApi['getRide'] = (rideId) => this.community.getRide(rideId);
+  requestSeat: KreditApi['requestSeat'] = (rideId, settle) =>
+    this.community.requestSeat(rideId, settle);
+  respondToSeat: KreditApi['respondToSeat'] = (rideId, bookingId, accept) =>
+    this.community.respondToSeat(rideId, bookingId, accept);
+  cancelSeat: KreditApi['cancelSeat'] = (rideId, bookingId) =>
+    this.community.cancelSeat(rideId, bookingId);
+  cancelRide: KreditApi['cancelRide'] = (rideId) => this.community.cancelRide(rideId);
+  confirmArrival: KreditApi['confirmArrival'] = (rideId) => this.community.confirmArrival(rideId);
+  createSkill: KreditApi['createSkill'] = (input) => this.community.createSkill(input);
+  setSkillStatus: KreditApi['setSkillStatus'] = (listingId, status) =>
+    this.community.setSkillStatus(listingId, status);
+  searchSkills: KreditApi['searchSkills'] = (query) => this.community.searchSkills(query);
+  listMySkills: KreditApi['listMySkills'] = () => this.community.listMySkills();
+  requestSkill: KreditApi['requestSkill'] = (listingId, exchange, message) =>
+    this.community.requestSkill(listingId, exchange, message);
+  respondToSkill: KreditApi['respondToSkill'] = (sessionId, accept) =>
+    this.community.respondToSkill(sessionId, accept);
+  cancelSkill: KreditApi['cancelSkill'] = (sessionId) => this.community.cancelSkill(sessionId);
+  completeSkill: KreditApi['completeSkill'] = (sessionId, stars) =>
+    this.community.completeSkill(sessionId, stars);
+  searchPlaces: KreditApi['searchPlaces'] = (query) => this.community.searchPlaces(query);
+  addPlace: KreditApi['addPlace'] = (input) => this.community.addPlace(input);
+  getPlace: KreditApi['getPlace'] = (placeId) => this.community.getPlace(placeId);
+  reviewPlace: KreditApi['reviewPlace'] = (placeId, input) =>
+    this.community.reviewPlace(placeId, input);
 }

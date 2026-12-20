@@ -99,11 +99,10 @@ function ChooseWorkers({ taskId, reload }: { taskId: string; reload: Reload }) {
       <Text tone="soft" variant="small">
         Pick up to 3. They get 15 minutes to accept; the first one gets the job.
       </Text>
-      {list.map((w, i) => (
+      {list.map((w) => (
         <WorkerSuggestion
           key={w.workerId}
           worker={w}
-          rank={i + 1}
           selected={picked.includes(w.workerId)}
           onToggle={() => toggle(w.workerId)}
         />

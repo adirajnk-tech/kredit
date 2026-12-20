@@ -1,4 +1,5 @@
-import type { CommunityEvent, KarmaEvent, Rating, ScoreBreakdown, Task } from '../types';
+import type { ScoreBreakdown } from '@/domain/matching';
+import type { CommunityEvent, KarmaEvent, Rating, Task } from '../types';
 
 /**
  * Sample data for demo mode: a small slice of North Goa. Every name and number is made up.
@@ -244,7 +245,6 @@ export const MY_KARMA_EVENTS: KarmaEvent[] = [
     source: 'job',
     sourceId: 'past-1',
     points: 50,
-    weights: { base: 50, value: 1, rater: 1, repeat: 1, stars: 5 },
     reason: '5-star paid job',
     createdAt: daysAgo(2),
   },
@@ -253,7 +253,6 @@ export const MY_KARMA_EVENTS: KarmaEvent[] = [
     source: 'on_time',
     sourceId: 'past-1',
     points: 5,
-    weights: {},
     reason: 'Arrived on time',
     createdAt: daysAgo(2),
   },
@@ -262,7 +261,6 @@ export const MY_KARMA_EVENTS: KarmaEvent[] = [
     source: 'job',
     sourceId: 'past-2',
     points: 24,
-    weights: { base: 40, value: 0.6, rater: 1, repeat: 1, stars: 4 },
     reason: '4-star paid job',
     createdAt: daysAgo(5),
   },
@@ -271,7 +269,6 @@ export const MY_KARMA_EVENTS: KarmaEvent[] = [
     source: 'event',
     sourceId: 'e-past',
     points: 10,
-    weights: {},
     reason: 'Miramar beach clean-up',
     createdAt: daysAgo(8),
   },
@@ -280,7 +277,6 @@ export const MY_KARMA_EVENTS: KarmaEvent[] = [
     source: 'job',
     sourceId: 'past-3',
     points: 60,
-    weights: { base: 50, value: 1.2, rater: 1, repeat: 1, stars: 5 },
     reason: '5-star paid job',
     createdAt: daysAgo(11),
   },
@@ -289,7 +285,6 @@ export const MY_KARMA_EVENTS: KarmaEvent[] = [
     source: 'job',
     sourceId: 'past-4',
     points: 25,
-    weights: { base: 50, value: 1, rater: 1, repeat: 0.5, stars: 5 },
     reason: '5-star paid job (repeat customer, half points)',
     createdAt: daysAgo(15),
   },
@@ -298,7 +293,6 @@ export const MY_KARMA_EVENTS: KarmaEvent[] = [
     source: 'job',
     sourceId: 'past-5',
     points: 40,
-    weights: { base: 40, value: 1, rater: 1, repeat: 1, stars: 4 },
     reason: '4-star paid job',
     createdAt: daysAgo(21),
   },

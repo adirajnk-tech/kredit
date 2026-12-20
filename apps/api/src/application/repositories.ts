@@ -9,7 +9,10 @@ import type {
 import type { KarmaRepository } from '../modules/karma/application/ports.js';
 import type { CandidateFinder } from '../modules/matching/application/ports.js';
 import type { PaymentRepository } from '../modules/payments/application/ports.js';
+import type { PlaceRepository } from '../modules/places/application/ports.js';
 import type { RatingRepository } from '../modules/ratings/application/ports.js';
+import type { RideRepository } from '../modules/rides/application/ports.js';
+import type { SkillRepository } from '../modules/skills/application/ports.js';
 import type {
   OpsQueries,
   StaffInviteRepository,
@@ -68,6 +71,9 @@ export interface Repositories {
   tickets: TicketRepository;
   verifications: VerificationRepository;
   vouches: VouchRepository;
+  rides: RideRepository;
+  skills: SkillRepository;
+  places: PlaceRepository;
 }
 
 /** Runs `work` inside one database transaction. Everything commits or nothing does. */

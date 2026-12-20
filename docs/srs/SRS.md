@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software Requirements Specification (SRS) |
-| Product | KREDIT backend, release 0.2 (pilot) |
+| Product | KREDIT backend, release 0.5 (pilot) |
 | Structure | Based on ISO/IEC/IEEE 29148:2018 |
 | Status | Baseline for the pilot. Changes go through pull requests. |
 | Last updated | 2026-12-20 |
@@ -231,6 +231,25 @@ Priority: **M** = must, **S** = should, **C** = could. Status ✅ = implemented 
 | FR-VER-03 | Staff shall record that they saw a government ID (or visited a host property) in person; the system shall refuse notes that contain an Aadhaar, PAN or voter ID number. | M | ✅ |
 | FR-VER-04 | A worker with at least 100 Karma and 3 paid jobs shall vouch for up to 5 others (not themselves, not accounts on their own phone); three vouches count as a verification; if a vouched worker is suspended each voucher loses 15 Karma. | S | ✅ |
 | FR-VER-05 | Verification badges shall show on the public Karma card and in suggested workers. | S | ✅ |
+
+### 3.8a Community: rides, skills, places, progress (release 0.5)
+
+Design and every limit in [community.md](../product/community.md).
+
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| FR-RIDE-01 | Only an adult with at least one verification badge shall offer a ride, and only after confirming `costShareOnly`; a driver shall offer at most 4 rides per IST day. | M | ✅ |
+| FR-RIDE-02 | The system, not the driver, shall compute the fuel cost from route distance, clamped mileage and clamped petrol price, and split it equally between riders and driver, rounded up to a rupee. | M | ✅ |
+| FR-RIDE-03 | Riders shall find rides whose pickup and drop are each within 2.5 km of theirs, and choose per seat to settle by UPI share or as a free Karma ride. | M | ✅ |
+| FR-RIDE-04 | When a rider confirms arrival, the share shall be fixed; a UPI rider shall get a payment link to the driver's UPI; a Karma ride shall give the driver capped Karma unless both accounts share a device. | M | ✅ |
+| FR-RIDE-05 | Phone numbers shall be visible only between the driver and riders whose seats were accepted. | M | ✅ |
+| FR-SKL-01 | A person shall list up to 5 skills for money, Karma or either; listings mentioning fees or advance payments shall be refused. | M | ✅ |
+| FR-SKL-02 | The learner, not the helper, shall confirm a session; a Karma session rated 3+ stars shall give the helper capped Karma, at most once per 7 days per pair. | M | ✅ |
+| FR-PLC-01 | Places shall have separate guest and worker scores; only workers shall rate as workers; reviews within 300 m count fully; reviews with phone numbers shall be refused. | S | ✅ |
+| FR-PRG-01 | `GET /v1/me/progress` shall return level, streak, badges and weekly quests, never point values or weights. | S | ✅ |
+| FR-PRG-02 | User-facing pages (app and website) shall explain how to grow Karma in plain words and shall not show Karma or ranking formulas; suggested workers shall carry plain `reasons` instead of scores. | M | ✅ |
+| FR-NTF-01 | Alerts shall also go by WhatsApp to people who gave the `whatsapp` consent when the WhatsApp Cloud API is configured. | C | ✅ |
+| FR-USR-14 | Data export shall include rides, skill listings and place reviews; account deletion shall delete place reviews, hide skill listings and cancel open rides and seats. | M | ✅ |
 
 ### 3.9 Fraud and risk (`trust-safety` module, release 0.2)
 

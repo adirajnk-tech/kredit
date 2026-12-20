@@ -8,7 +8,12 @@ import {
 } from './modules/identity/infrastructure/identity-verifiers.js';
 import { JwtAccessTokenService } from './modules/identity/infrastructure/jwt-access-tokens.js';
 import type { Notifier } from './modules/notifications/application/ports.js';
-import { ExpoPushNotifier, LogNotifier } from './modules/notifications/infrastructure/notifiers.js';
+import {
+  ExpoPushNotifier,
+  FanOutNotifier,
+  LogNotifier,
+  WhatsAppCloudNotifier,
+} from './modules/notifications/infrastructure/notifiers.js';
 import { JwtStaffTokenService } from './modules/staff/infrastructure/staff-tokens.js';
 import type { FileStorage } from './modules/uploads/application/uploads.js';
 import { DisabledStorage, SupabaseStorage } from './modules/uploads/infrastructure/storage.js';
@@ -39,11 +44,7 @@ export function createContext(
     identity: config.AUTH_DEV_LOGIN
       ? new DevIdentityVerifier()
       : new FirebaseIdentityVerifier(config.FIREBASE_PROJECT_ID!),
-    notifier:
-      overrides.notifier ??
-      (config.PUSH_ENABLED
-        ? new ExpoPushNotifier(db, config.EXPO_ACCESS_TOKEN, overrides.logger)
-        : new LogNotifier(overrides.logger)),
+    notifier: overrides.notifier ?? createNotifier(config, db, overrides.logger),
     storage:
       overrides.storage ??
       (config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
@@ -78,4 +79,29 @@ export function createContext(
  */
 function dataEncryptionKey(config: AppConfig) {
   return config.DATA_ENCRYPTION_KEY ?? `dev-only:${config.JWT_SECRET}`;
+}
+
+/** Push (free, Expo) and optional WhatsApp alerts for people who opted in. */
+function createNotifier(config: AppConfig, db: Db, logger?: ContextOverrides['logger']): Notifier {
+  const push = config.PUSH_ENABLED
+    ? new ExpoPushNotifier(db, config.EXPO_ACCESS_TOKEN, logger)
+    : new LogNotifier(logger);
+  if (!config.WHATSAPP_TOKEN || !config.WHATSAPP_PHONE_NUMBER_ID) return push;
+  const repos = createRepositories(db);
+  const whatsapp = new WhatsAppCloudNotifier(
+    {
+      async phoneIfConsented(userId) {
+        if (!(await repos.consents.isGranted(userId, 'whatsapp'))) return null;
+        return (await repos.users.findById(userId))?.phoneE164 ?? null;
+      },
+    },
+    {
+      token: config.WHATSAPP_TOKEN,
+      phoneNumberId: config.WHATSAPP_PHONE_NUMBER_ID,
+      template: config.WHATSAPP_TEMPLATE,
+      language: config.WHATSAPP_TEMPLATE_LANGUAGE,
+    },
+    logger,
+  );
+  return new FanOutNotifier([push, whatsapp]);
 }

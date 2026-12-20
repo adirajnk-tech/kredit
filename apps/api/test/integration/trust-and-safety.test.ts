@@ -65,7 +65,8 @@ describe('trust links, anti-gaming, disputes and admin', () => {
 
     const karma = await worker.http.get('/v1/me/karma');
     expect(karma.body.score).toBe(0);
-    expect(karma.body.events[0].weights.blockedBy).toBe('shared_device');
+    expect(karma.body.events[0].reason).toMatch(/same phone/);
+    expect(karma.body.events[0].weights).toBeUndefined();
 
     const admin = await makeStaff(t, 'owner099@kredit.test');
     const flags = await admin.http.get('/admin/v1/flags?status=open');

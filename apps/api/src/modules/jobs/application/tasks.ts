@@ -10,7 +10,7 @@ import {
 import { distanceMeters, type GeoPoint } from '../../../shared/domain/geo.js';
 import { newId } from '../../../shared/security/crypto.js';
 import { recordReliabilityEvent } from '../../karma/application/karma.js';
-import { rankCandidates } from '../../matching/domain/ranking.js';
+import { type RankedCandidate, rankCandidates } from '../../matching/domain/ranking.js';
 import { bayesianAverage } from '../../matching/domain/statistics.js';
 import { notifyAfterCommit } from '../../notifications/application/notify.js';
 import { raiseSignals, recordLocation } from '../../trust-safety/application/risk.js';
@@ -116,7 +116,9 @@ export async function getTask(ctx: AppContext, actor: Actor, taskId: string) {
   return {
     task,
     viewerRole: party === 'none' ? 'offered_worker' : party,
-    offers: party === 'customer' ? offers : offers.filter((o) => o.workerId === actor.userId),
+    offers: (party === 'customer' ? offers : offers.filter((o) => o.workerId === actor.userId)).map(
+      ({ matchScore: _internal, ...o }) => o,
+    ),
     payment,
   };
 }
@@ -135,8 +137,24 @@ export async function listMyTasks(
   });
 }
 
-/** Ranked nearby workers for a task. See docs/product/matching.md. */
-export async function suggestWorkers(ctx: AppContext, actor: Actor, taskId: string) {
+/**
+ * Why a worker is suggested, in words a customer understands. The ranking formula itself is
+ * never sent to the app (see docs/product/matching.md for the maths).
+ */
+function plainReasons(c: RankedCandidate): string[] {
+  const reasons: string[] = [];
+  if (c.hiredByContact) reasons.push('Hired by someone you know');
+  if (c.breakdown.quality >= 0.75 && c.goodRatings >= 3) reasons.push('Highly rated');
+  if (c.breakdown.reliability >= 0.8 && c.jobsCompleted >= 3)
+    reasons.push('Reliable: finishes the jobs they take');
+  if (c.paidJobsLast7d >= 2) reasons.push('Busy this week');
+  if (c.distanceMeters <= 2_000) reasons.push('Very close to you');
+  if (c.isNewWorker) reasons.push('New on KREDIT: give them a chance');
+  return reasons.slice(0, 3);
+}
+
+/** Ranked candidates with their internal scores (used by matching and offers, never sent out). */
+async function rankWorkersFor(ctx: AppContext, actor: Actor, taskId: string) {
   const task = await loadTask(ctx, taskId);
   requireCustomer(task, actor);
   if (task.status !== 'open' && task.status !== 'offered') {
@@ -156,6 +174,12 @@ export async function suggestWorkers(ctx: AppContext, actor: Actor, taskId: stri
     limit: 50,
   });
   const ranked = rankCandidates(candidates.filter((c) => !alreadyOffered.has(c.workerId)));
+  return { ranked, now };
+}
+
+/** Ranked nearby workers for a task, with plain reasons. See docs/product/matching.md. */
+export async function suggestWorkers(ctx: AppContext, actor: Actor, taskId: string) {
+  const { ranked, now } = await rankWorkersFor(ctx, actor, taskId);
   const [profiles, verification] = await Promise.all([
     Promise.all(ranked.map((c) => ctx.repos.users.findById(c.workerId))),
     badgesForUsers(
@@ -176,8 +200,8 @@ export async function suggestWorkers(ctx: AppContext, actor: Actor, taskId: stri
     hiredByContact: c.hiredByContact,
     isNewWorker: c.isNewWorker,
     distanceKm: Math.round(c.distanceMeters / 100) / 10,
-    matchScore: c.matchScore,
-    scoreBreakdown: c.breakdown,
+    rank: i + 1,
+    reasons: plainReasons(c),
   }));
 }
 
@@ -190,8 +214,8 @@ export async function sendOffers(
 ) {
   const unique = [...new Set(workerIds)];
   if (unique.length === 0) throw new ValidationError('Choose at least one worker');
-  const suggestions = await suggestWorkers(ctx, actor, taskId);
-  const eligible = new Map(suggestions.map((s) => [s.workerId, s]));
+  const { ranked } = await rankWorkersFor(ctx, actor, taskId);
+  const eligible = new Map(ranked.map((s) => [s.workerId, s]));
   const ineligible = unique.filter((id) => !eligible.has(id));
   if (ineligible.length) {
     throw new BusinessRuleError(
@@ -227,7 +251,8 @@ export async function sendOffers(
         })),
       );
       await repos.tasks.update(taskId, { status: 'offered' }, now);
-      return repos.offers.listForTask(taskId);
+      // The internal match score stays on the server.
+      return (await repos.offers.listForTask(taskId)).map(({ matchScore: _m, ...o }) => o);
     })
     .then((offers) => {
       notifyAfterCommit(ctx, unique, {
@@ -243,7 +268,7 @@ export async function listMyOffers(ctx: AppContext, actor: Actor) {
   const offers = await ctx.repos.offers.listPendingForWorker(actor.userId, ctx.clock.now());
   const tasks = await Promise.all(offers.map((o) => ctx.repos.tasks.findById(o.taskId)));
   const reputations = await Promise.all(tasks.map((t) => customerReputation(ctx, t!.customerId)));
-  return offers.map((offer, i) => {
+  return offers.map(({ matchScore: _internal, ...offer }, i) => {
     const task = tasks[i]!;
     return {
       offer,
