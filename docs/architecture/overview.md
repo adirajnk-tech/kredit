@@ -8,9 +8,9 @@ This page explains how the backend is put together and the rules that keep it cl
 flowchart LR
     W["Worker"] --> APP["KREDIT app"]
     C["Customer"] --> APP
-    AD["Admin"] --> ADMIN["Admin panel"]
+    AD["KREDIT team"] --> CFA["Cloudflare Access<br/>allow-list"] --> ADMIN["Admin portal<br/>apps/admin, own URL"]
     APP --> API["KREDIT API"]
-    ADMIN --> API
+    ADMIN -->|"/admin/v1, staff tokens + 2FA"| API
     APP --> FB["Firebase Auth"]
     API --> FB
     API --> PG[("PostgreSQL")]

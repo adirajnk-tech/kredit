@@ -19,7 +19,7 @@ Tests inject a `FixedClock` and move it (`clock.advance(31 * DAY_MS)`) to test d
 
 ## Helpers
 
-[`test/support/scenario.ts`](../../apps/api/test/support/scenario.ts) builds actors and runs whole flows (`makeWorker`, `makeCustomer`, `makeAdmin`, `runJobToCompletion`, `runPaidRatedJob`) so each test states only what it is about.
+[`test/support/scenario.ts`](../../apps/api/test/support/scenario.ts) builds actors and runs whole flows (`makeWorker`, `makeCustomer`, `makeStaff`, `runJobToCompletion`, `runPaidRatedJob`) so each test states only what it is about.
 
 ## Rules
 

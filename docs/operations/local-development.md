@@ -70,10 +70,18 @@ curl -s -X POST $API/tasks/$TASK/ratings -H "$json" -H "authorization: Bearer $C
 curl -s $API/me/karma -H "authorization: Bearer $W" | jq '{score, band, events}'
 ```
 
-## Making yourself an admin locally
+## Admin portal locally
 
-```sql
-update users set roles = array_append(roles, 'admin') where phone_e164 = '+919800000001';
+The quickest way needs no Docker and no accounts. In two terminals:
+
+```bash
+pnpm --filter @kredit/api dev:local     # API on http://localhost:3000 with an embedded database
+pnpm --filter @kredit/admin dev         # admin portal on http://localhost:5174
 ```
 
-Then sign in again so the new token carries the role.
+`dev:local` keeps its data in `apps/api/.local-db` and, on first start, prints a one-time owner
+invite link. Open it, scan the QR with an authenticator app, choose a password, and you are in.
+Delete `apps/api/.local-db` to start fresh.
+
+With the Docker database instead, run `pnpm --filter @kredit/api admin:invite-owner you@example.com`
+after `pnpm dev` has applied the migrations.

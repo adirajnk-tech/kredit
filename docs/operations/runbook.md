@@ -16,8 +16,8 @@
 | Sign-in fails for everyone with 401 | Wrong `FIREBASE_PROJECT_ID`, or Google keys unreachable | Check the variable and logs for `Could not verify sign-in` |
 | Phone OTP not arriving | Firebase SMS quota reached | Use Google sign-in or wait for the daily reset; consider the paid plan |
 | Offers never expire | Cron secrets missing or wrong | Run the "Scheduled jobs" workflow manually and read its log |
-| A worker reports wrong Karma | Look at `GET /v1/me/karma` events or `karma_events` rows for the user | Correct with `POST /v1/admin/users/:id/karma-adjustments` (audited) |
-| Suspected fake jobs | Flags queue `GET /v1/admin/flags` | Freeze Karma, review, suspend if needed |
+| A worker reports wrong Karma | Look at `GET /v1/me/karma` events or `karma_events` rows for the user | Correct from the admin portal: person > Correct Karma (owners, audited) |
+| Suspected fake jobs | Admin portal > Risk flags | Freeze Karma, review, suspend if needed |
 
 ## Logs
 

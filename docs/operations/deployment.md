@@ -48,15 +48,31 @@ Repository Settings → Secrets and variables → Actions:
 
 The [scheduled workflow](../../.github/workflows/scheduled-jobs.yml) skips quietly until both exist.
 
-### 5. First admin
+### 5. Admin portal and first owner
 
-Sign in once through the app (or with a Firebase test phone number), then in the Supabase SQL editor:
+The admin portal (`apps/admin`) is a static site on its own URL. It is never part of the public
+website. Free setup on Cloudflare:
 
-```sql
-update users set roles = array_append(roles, 'admin') where phone_e164 = '+91XXXXXXXXXX';
-```
+1. **Cloudflare Pages:** create a project from this GitHub repo. Build command
+   `pnpm install --frozen-lockfile --filter @kredit/admin... && pnpm --filter @kredit/admin build`,
+   output folder `apps/admin/dist`, environment variable `VITE_API_URL=https://<service>.onrender.com`.
+   Use an unguessable project name (for example `ops-kredit-7f3k`), which gives `https://ops-kredit-7f3k.pages.dev`.
+2. **Cloudflare Access** (Zero Trust, free up to 50 users): add a self-hosted application for that
+   URL with a policy "Emails: <the team's emails>". Strangers then never even load the page.
+3. **Render:** set `ADMIN_PORTAL_URL` to the portal URL (invite links and CORS use it) and set
+   `DATA_ENCRYPTION_KEY` (generate with `openssl rand -base64 48`, store it in the password manager
+   next to `HASH_PEPPER`).
+4. **First owner:** from a computer with the production `DATABASE_URL` and secrets in `apps/api/.env`:
 
-Further admins can be granted with `POST /v1/admin/users/:id/roles`.
+   ```bash
+   pnpm --filter @kredit/api admin:invite-owner you@example.com
+   ```
+
+   Open the printed link, scan the QR code with an authenticator app (Google Authenticator,
+   Microsoft Authenticator, Aegis or 2FAS), choose a password, and you are in. Invite everyone
+   else from **Team** in the portal.
+
+There is no other way to create an admin. See [ADR 0009](../adr/0009-separate-admin-portal.md).
 
 ## Releases
 

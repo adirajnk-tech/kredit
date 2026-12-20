@@ -211,7 +211,14 @@ Priority: **M** = must, **S** = should, **C** = could. Status ✅ = implemented 
 | FR-ADM-02 | An admin shall resolve a dispute with an outcome and the next task state; the party at fault loses Karma. | M | ✅ |
 | FR-ADM-03 | An admin shall list and review flags, freeze or unfreeze Karma, suspend or reactivate users, grant roles and make manual Karma adjustments. | M | ✅ |
 | FR-ADM-04 | Every admin action shall be written to the audit log with actor, target and details. | M | ✅ |
-| FR-ADM-05 | Only users with the `admin` role shall reach admin endpoints. | M | ✅ |
+| FR-ADM-05 | Admin endpoints shall accept only admin portal sessions, never app tokens (ADR 0009). | M | ✅ |
+| FR-ADM-06 | There shall be no admin sign-up. Accounts are created only from a one-time invite (24 hours) from an owner, or the first owner from the command line. | M | ✅ |
+| FR-ADM-07 | Every admin sign-in shall need a password and a TOTP code; codes cannot be reused; five failures lock the account for 15 minutes. | M | ✅ |
+| FR-ADM-08 | Staff roles (owner, ops, support, viewer) shall limit what each member can see and do. | M | ✅ |
+| FR-ADM-09 | Phone, email and UPI ID shall be masked in admin views; showing one in full needs a reason and is audited. | M | ✅ |
+| FR-ADM-10 | The admin dashboard shall show active workers and hosts, paid jobs, money recorded, repeat hire rate, open flags, disputes and tickets. | S | ✅ |
+| FR-SUP-01 | A user shall raise help, safety, grievance and DPDP data requests in the app; each gets a reference and a due date (safety 1 day, help 3 days, grievance and data requests 30 days). | M | ✅ |
+| FR-SUP-02 | Staff shall log WhatsApp, phone and email requests in the same queue, reply, add internal notes the user never sees, and resolve. | M | ✅ |
 
 ### 3.9 Fraud and risk (`trust-safety` module, release 0.2)
 

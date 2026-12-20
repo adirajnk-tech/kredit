@@ -57,6 +57,9 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 | ✅ | Rules engine with severity, risk tiers and automatic hold ([fraud-and-risk.md](product/fraud-and-risk.md)) |
 | ✅ | Nightly collusion-ring and volume-spike sweeps |
 | ✅ | Admin can see risk, dismiss flags, freeze, suspend, correct, with an audit log |
+| ✅ | Separate invite-only admin portal (no sign-up, 2FA, roles, masked data, logged unmasking) |
+| ✅ | Support, grievance and DPDP data-request queue with deadlines |
+| ⬜ | Admin portal hosted on Cloudflare Pages behind Cloudflare Access (needs a free Cloudflare account) |
 | ⬜ | One founder owns the flag queue daily during the pilot (target: reviewed within 24 hours) |
 | ⬜ | Track false positives; tune thresholds in `risk-rules.ts` after two weeks of data |
 
