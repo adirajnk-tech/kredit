@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software Requirements Specification (SRS) |
-| Product | KREDIT backend, release 0.5 (pilot) |
+| Product | KREDIT backend, release 0.6 (pilot) |
 | Structure | Based on ISO/IEC/IEEE 29148:2018 |
 | Status | Baseline for the pilot. Changes go through pull requests. |
 | Last updated | 2026-12-20 |
@@ -27,7 +27,7 @@
 
 ### 1.1 Purpose
 
-This document states what the KREDIT backend must do and how well it must do it. It is the reference for engineers building the API and the apps, for testers writing acceptance tests, and for founders checking that the product matches the plan. Each requirement has an ID (for example `FR-JOB-04`) used in code reviews, tests and issues.
+This document states what the KREDIT backend must do and how well it must do it. It is the reference for engineers building the API and the apps, for testers writing acceptance tests, and for the founder checking that the product matches the plan. Each requirement has an ID (for example `FR-JOB-04`) used in code reviews, tests and issues.
 
 ### 1.2 Scope
 
@@ -127,6 +127,8 @@ Priority: **M** = must, **S** = should, **C** = could. Status ✅ = implemented 
 | FR-AUTH-07 | The system shall record a hashed device fingerprint at sign-in for fraud checks. | M | ✅ |
 | FR-AUTH-08 | A development sign-in (`dev:<phone>`) shall exist for local use and shall be impossible to enable in production. | M | ✅ |
 | FR-AUTH-09 | Suspended or deleted accounts shall not be able to sign in or refresh. | M | ✅ |
+| FR-AUTH-10 | The Android and iPhone apps shall sign in through KREDIT's website: the website exchanges a Firebase ID token and the app's PKCE challenge for a one-time code valid 2 minutes, sent back only to the `kredit://` scheme; only the app holding the verifier can redeem it, once. (release 0.6, [ADR 0010](../adr/0010-app-sign-in-through-website.md)) | M | ✅ |
+| FR-AUTH-11 | The web app shall offer phone (SMS code with invisible reCAPTCHA) and Google sign-in through Firebase when the Firebase build variables are set, and test sign-in otherwise. (release 0.6) | M | ✅ |
 
 ### 3.2 Profiles, consent and contacts (`users` module)
 
@@ -250,6 +252,9 @@ Design and every limit in [community.md](../product/community.md).
 | FR-PRG-02 | User-facing pages (app and website) shall explain how to grow Karma in plain words and shall not show Karma or ranking formulas; suggested workers shall carry plain `reasons` instead of scores. | M | ✅ |
 | FR-NTF-01 | Alerts shall also go by WhatsApp to people who gave the `whatsapp` consent when the WhatsApp Cloud API is configured. | C | ✅ |
 | FR-USR-14 | Data export shall include rides, skill listings and place reviews; account deletion shall delete place reviews, hide skill listings and cancel open rides and seats. | M | ✅ |
+| FR-RPT-01 | Any signed-in person shall report a ride, skill listing, place, place review or person with a reason (`unsafe`, `scam`, `fake`, `offensive`, `wrong_info`, `other`) and optional details; not their own post or themselves; one report per person per target; at most 10 reports per 24 hours. Nothing shall be hidden automatically. (release 0.6) | M | ✅ |
+| FR-RPT-02 | Staff with `users.moderate` shall see open reports grouped by target, most reporters first, and take one action for all of them: take down (cancel a ride and its seats, hide a listing or place, delete a review), dismiss, or mark handled. People are suspended from their page, not from the report queue. Every action shall be audited. (release 0.6) | M | ✅ |
+| FR-RPT-03 | Staff with `users.read` shall see a Community page with 7-day numbers and the newest rides, skills and places, without phone numbers. Data export shall list reports sent; account deletion shall clear their free-text details. (release 0.6) | S | ✅ |
 
 ### 3.9 Fraud and risk (`trust-safety` module, release 0.2)
 

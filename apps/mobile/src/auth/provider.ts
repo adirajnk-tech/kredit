@@ -1,7 +1,15 @@
+import { Platform } from 'react-native';
+import { isDemo } from '@/api';
+import { confirmPhoneCode, firebaseConfigured, sendPhoneCode } from './firebase';
+
 /**
  * How the app proves a phone number. The API accepts a Firebase ID token (production) or a
- * `dev:<phone>` token when the server allows development sign-in. Firebase phone OTP is a
- * plug-in-later step (see apps/mobile/README.md): add the keys and swap this provider.
+ * `dev:<phone>` token when the server allows development sign-in.
+ *
+ * - Demo mode, or no Firebase keys in the build: test sign-in (`dev`).
+ * - Web with Firebase keys: SMS code in the page (`firebase`).
+ * - Android and iPhone with Firebase keys: the whole sign-in happens on the website
+ *   (see `app-handoff.ts`), so this provider is not used there.
  */
 export interface PhoneAuthProvider {
   readonly name: 'dev' | 'firebase';
@@ -22,4 +30,22 @@ export const devPhoneAuth: PhoneAuthProvider = {
   },
 };
 
-export const phoneAuth: PhoneAuthProvider = devPhoneAuth;
+export const firebasePhoneAuth: PhoneAuthProvider = {
+  name: 'firebase',
+  async sendCode(phoneE164) {
+    await sendPhoneCode(phoneE164);
+    return {};
+  },
+  verify: (_phone, code) => confirmPhoneCode(code),
+};
+
+/** Which sign-in the app shows. */
+export const signInMethod: 'dev' | 'web-firebase' | 'website-handoff' =
+  isDemo || !firebaseConfigured
+    ? 'dev'
+    : Platform.OS === 'web'
+      ? 'web-firebase'
+      : 'website-handoff';
+
+export const phoneAuth: PhoneAuthProvider =
+  signInMethod === 'web-firebase' ? firebasePhoneAuth : devPhoneAuth;

@@ -40,6 +40,10 @@ jobs:
         run: scripts/build-site.sh "/${{ github.event.repository.name }}"
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.KREDIT_API_URL }}
+          EXPO_PUBLIC_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
           DONATION_UPI_ID: ${{ vars.DONATION_UPI_ID }}
           DONATION_NAME: ${{ vars.DONATION_NAME }}
       - uses: actions/upload-pages-artifact@v3

@@ -324,6 +324,8 @@ export class DemoApi implements KreditApi {
       isNewUser: this.me.displayName === null,
     });
   }
+  startHandoff: KreditApi['startHandoff'] = () => this.delay({ code: 'demo-handoff-code' });
+  redeemHandoff: KreditApi['redeemHandoff'] = () => this.signIn();
   async signOut() {
     this.signedIn = false;
   }
@@ -1040,4 +1042,5 @@ export class DemoApi implements KreditApi {
   getPlace: KreditApi['getPlace'] = (placeId) => this.community.getPlace(placeId);
   reviewPlace: KreditApi['reviewPlace'] = (placeId, input) =>
     this.community.reviewPlace(placeId, input);
+  reportContent: KreditApi['reportContent'] = (input) => this.community.reportContent(input);
 }

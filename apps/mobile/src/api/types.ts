@@ -582,3 +582,13 @@ export interface Progress {
   quests: Quest[];
   questsResetAt: string;
 }
+
+// Reports
+
+export type ReportTarget = 'ride' | 'skill' | 'place' | 'place_review' | 'user';
+export type ReportReason = 'unsafe' | 'scam' | 'fake' | 'offensive' | 'wrong_info' | 'other';
+export interface ReportReceipt {
+  received: boolean;
+  duplicate: boolean;
+  message: string;
+}

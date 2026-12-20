@@ -1,6 +1,7 @@
 import type { Repositories, UnitOfWork } from '../../application/repositories.js';
 import { DrizzleCategoryRepository } from '../../modules/catalog/infrastructure/drizzle-categories.js';
 import { DrizzleEventRepository } from '../../modules/events/infrastructure/drizzle-events.js';
+import { DrizzleAuthHandoffRepository } from '../../modules/identity/infrastructure/drizzle-handoffs.js';
 import { DrizzleSessionRepository } from '../../modules/identity/infrastructure/drizzle-sessions.js';
 import {
   DrizzleMessageRepository,
@@ -12,6 +13,10 @@ import { DrizzleCandidateFinder } from '../../modules/matching/infrastructure/dr
 import { DrizzlePaymentRepository } from '../../modules/payments/infrastructure/drizzle-payments.js';
 import { DrizzlePlaceRepository } from '../../modules/places/infrastructure/drizzle-places.js';
 import { DrizzleRatingRepository } from '../../modules/ratings/infrastructure/drizzle-ratings.js';
+import {
+  DrizzleCommunityAdminQueries,
+  DrizzleReportRepository,
+} from '../../modules/reports/infrastructure/drizzle-reports.js';
 import { DrizzleRideRepository } from '../../modules/rides/infrastructure/drizzle-rides.js';
 import { DrizzleSkillRepository } from '../../modules/skills/infrastructure/drizzle-skills.js';
 import {
@@ -49,6 +54,7 @@ export function createRepositories(db: Db): Repositories {
     consents: new DrizzleConsentRepository(db),
     contacts: new DrizzleContactRepository(db),
     sessions: new DrizzleSessionRepository(db),
+    authHandoffs: new DrizzleAuthHandoffRepository(db),
     categories: new DrizzleCategoryRepository(db),
     tasks: new DrizzleTaskRepository(db),
     offers: new DrizzleOfferRepository(db),
@@ -73,6 +79,8 @@ export function createRepositories(db: Db): Repositories {
     rides: new DrizzleRideRepository(db),
     skills: new DrizzleSkillRepository(db),
     places: new DrizzlePlaceRepository(db),
+    reports: new DrizzleReportRepository(db),
+    communityAdmin: new DrizzleCommunityAdminQueries(db),
   };
 }
 

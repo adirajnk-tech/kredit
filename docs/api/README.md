@@ -57,6 +57,8 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | GET | `/health/ready` | no | Database is reachable |
 | POST | `/v1/auth/sign-in` | no | Exchange a Firebase ID token for KREDIT tokens |
 | POST | `/v1/auth/refresh` | no | Rotate a refresh token |
+| POST | `/v1/auth/handoff` | no | Website step of app sign-in: Firebase ID token + PKCE `codeChallenge` → one-time `code` (2 minutes) |
+| POST | `/v1/auth/handoff/redeem` | no | App step: `code` + `codeVerifier` → KREDIT tokens |
 | POST | `/v1/auth/sign-out` | yes | Revoke this session, or all with `everywhere: true` |
 | GET | `/v1/categories` | no | Service categories (4 languages) |
 | GET | `/v1/me` | yes | My account, worker profile and consents |
@@ -129,6 +131,7 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | POST | `/v1/places` | yes | Add a place (returns the existing one if it is a duplicate) |
 | GET | `/v1/places/:id` | yes | Place, tag options and recent reviews |
 | POST | `/v1/places/:id/reviews` | yes | Rate as `guest` or `worker`; within 300 m counts as a verified visit |
+| POST | `/v1/reports` | yes | Report a ride, skill, place, place review or person (`targetType`, `targetId`, `reason`, `details`); 201 new, 200 duplicate |
 | POST | `/v1/uploads` | yes | Get a signed URL to upload a task photo (needs storage configured) |
 | POST | `/v1/support/tickets` | yes | Ask for help, raise a grievance, or make a data request (access, correction, erasure, consent withdrawal) |
 | GET | `/v1/support/tickets` | yes | My requests |
@@ -170,6 +173,9 @@ Design: [ADR 0009](../adr/0009-separate-admin-portal.md). Every mutation is audi
 | POST | `/admin/v1/team/:id/role` · `/team/:id/status` | team.manage | Change role, disable |
 | POST | `/admin/v1/places/:id/hide` | users.moderate | Hide a place (reason audited) |
 | POST | `/admin/v1/skills/:id/hide` | users.moderate | Hide a skill listing (reason audited) |
+| GET | `/admin/v1/community` | users.read | 7-day numbers, open reports count, newest rides, skills and places |
+| GET | `/admin/v1/reports` | users.moderate | Open reports grouped by target, most reporters first |
+| POST | `/admin/v1/reports/resolve` | users.moderate | `remove`, `dismiss` or `actioned` every open report on one target (`note` audited) |
 | GET | `/admin/v1/audit` | audit.read | Audit log (owners) |
 
 ## A full job with curl

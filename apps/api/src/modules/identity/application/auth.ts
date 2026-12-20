@@ -1,8 +1,15 @@
+import { createHash } from 'node:crypto';
 import type { AppContext } from '../../../application/context.js';
 import type { Repositories } from '../../../application/repositories.js';
 import { DAY_MS } from '../../../shared/domain/clock.js';
-import { UnauthenticatedError } from '../../../shared/domain/errors.js';
-import { hmacHex, newId, randomToken, sha256Hex } from '../../../shared/security/crypto.js';
+import { UnauthenticatedError, ValidationError } from '../../../shared/domain/errors.js';
+import {
+  hmacHex,
+  newId,
+  randomToken,
+  safeEqual,
+  sha256Hex,
+} from '../../../shared/security/crypto.js';
 import { assertActive, type User } from '../../users/domain/user.js';
 import type { VerifiedIdentity } from './ports.js';
 
@@ -34,6 +41,15 @@ export async function signIn(
   input: { idToken: string; device?: DeviceInfo; userAgent?: string | null },
 ): Promise<AuthTokens> {
   const identity = await ctx.identity.verify(input.idToken);
+  return signInVerified(ctx, identity, input);
+}
+
+/** Creates or finds the account for an already-verified identity and opens a session. */
+async function signInVerified(
+  ctx: AppContext,
+  identity: VerifiedIdentity,
+  input: { device?: DeviceInfo; userAgent?: string | null },
+): Promise<AuthTokens> {
   const now = ctx.clock.now();
 
   const { user, isNewUser } = await ctx.uow.run(async (repos) => {
@@ -158,4 +174,53 @@ export async function signOut(
   if (session && session.userId === input.userId) {
     await ctx.repos.sessions.revokeFamily(session.familyId, now);
   }
+}
+
+/** How long a website-to-app sign-in code stays valid. */
+export const HANDOFF_TTL_MS = 2 * 60 * 1000;
+
+const challengeOf = (verifier: string) => createHash('sha256').update(verifier).digest('base64url');
+
+/**
+ * Step 1 of signing in to the Android app through the website. The browser proves the phone
+ * number (or Google account) with Firebase and sends the ID token with the app's PKCE
+ * challenge. The response is a one-time code that is useless without the app's verifier, so
+ * a link intercepted by another app cannot be turned into a session.
+ */
+export async function startHandoff(
+  ctx: AppContext,
+  input: { idToken: string; codeChallenge: string },
+) {
+  const identity = await ctx.identity.verify(input.idToken);
+  const now = ctx.clock.now();
+  const code = randomToken(24);
+  await ctx.repos.authHandoffs.create(
+    {
+      id: newId(),
+      codeHash: sha256Hex(`handoff:${code}`),
+      codeChallenge: input.codeChallenge,
+      identityEnc: ctx.cipher.encrypt(JSON.stringify(identity)),
+      expiresAt: new Date(now.getTime() + HANDOFF_TTL_MS),
+    },
+    now,
+  );
+  return { code, expiresInSeconds: HANDOFF_TTL_MS / 1000 };
+}
+
+/** Step 2: the app redeems the code with its verifier and gets normal KREDIT tokens. */
+export async function redeemHandoff(
+  ctx: AppContext,
+  input: { code: string; codeVerifier: string; device?: DeviceInfo; userAgent?: string | null },
+): Promise<AuthTokens> {
+  const handoff = await ctx.repos.authHandoffs.take(sha256Hex(`handoff:${input.code}`));
+  if (!handoff || handoff.expiresAt.getTime() <= ctx.clock.now().getTime()) {
+    throw new UnauthenticatedError('This sign-in link has expired. Please try again.');
+  }
+  if (!safeEqual(challengeOf(input.codeVerifier), handoff.codeChallenge)) {
+    throw new ValidationError('This sign-in link was not started on this phone', {
+      field: 'codeVerifier',
+    });
+  }
+  const identity = JSON.parse(ctx.cipher.decrypt(handoff.identityEnc)) as VerifiedIdentity;
+  return signInVerified(ctx, identity, input);
 }

@@ -6,6 +6,12 @@ import { presentMe } from '../../../shared/http/presenters.js';
 import { idParams } from '../../../shared/http/schemas.js';
 import { cancelEvent } from '../../events/application/events.js';
 import { hidePlace } from '../../places/application/places.js';
+import {
+  communityOverview,
+  listReportQueue,
+  resolveReports,
+} from '../../reports/application/reports.js';
+import { REPORT_ACTIONS, REPORT_TARGETS } from '../../reports/domain/report.js';
 import { hideListing } from '../../skills/application/skills.js';
 import { TICKET_CHANNELS, TICKET_KINDS, TICKET_STATUSES } from '../../support/application/ports.js';
 import {
@@ -229,6 +235,47 @@ export const staffRoutes =
           });
           return hidden;
         },
+      );
+
+      // Community moderation: reports from people, plus numbers and newest posts
+      secure.get(
+        '/community',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Rides, skills and places this week, open reports and the newest posts',
+            security,
+          },
+        },
+        async (request) => communityOverview(ctx, staffOf(request)),
+      );
+      secure.get(
+        '/reports',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Open reports grouped by what was reported, most reported first',
+            security,
+          },
+        },
+        async (request) => ({ items: await listReportQueue(ctx, staffOf(request)) }),
+      );
+      secure.post(
+        '/reports/resolve',
+        {
+          schema: {
+            tags: ['admin'],
+            summary: 'Remove the reported thing, dismiss the reports, or mark them actioned',
+            security,
+            body: z.object({
+              targetType: z.enum(REPORT_TARGETS),
+              targetId: z.uuid(),
+              action: z.enum(REPORT_ACTIONS),
+              note: reason,
+            }),
+          },
+        },
+        async (request) => resolveReports(ctx, staffOf(request), request.body),
       );
       secure.get(
         '/verifications',

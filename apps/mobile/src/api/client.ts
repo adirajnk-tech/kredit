@@ -30,6 +30,9 @@ import type {
   Progress,
   PublicWorkerCard,
   Rating,
+  ReportReason,
+  ReportReceipt,
+  ReportTarget,
   Ride,
   RideBooking,
   RideDetail,
@@ -61,6 +64,14 @@ export interface KreditApi {
   // Identity
   signIn(
     idToken: string,
+    device: { fingerprint: string; platform: 'android' | 'ios' | 'web' },
+  ): Promise<Session>;
+  /** Website step of app sign-in: returns a one-time code for the app (PKCE). */
+  startHandoff(idToken: string, codeChallenge: string): Promise<{ code: string }>;
+  /** App step: redeem the website's code with the PKCE verifier. */
+  redeemHandoff(
+    code: string,
+    codeVerifier: string,
     device: { fingerprint: string; platform: 'android' | 'ios' | 'web' },
   ): Promise<Session>;
   signOut(): Promise<void>;
@@ -217,6 +228,14 @@ export interface KreditApi {
       location?: GeoPoint | null;
     },
   ): Promise<{ id: string; verifiedVisit: boolean; stars: number }>;
+
+  // Reports (staff review every one)
+  reportContent(input: {
+    targetType: ReportTarget;
+    targetId: string;
+    reason: ReportReason;
+    details?: string | null;
+  }): Promise<ReportReceipt>;
 }
 
 /** An error from the API, carrying the stable `rule` name for business-rule failures. */

@@ -86,6 +86,31 @@ The app's **🎙️ Ask** button (Home) opens a voice screen. It understands sho
 - **Free, always on:** "Share on WhatsApp" for rides, and "WhatsApp" buttons once a number is shared, use `wa.me` links. KREDIT sends nothing itself.
 - **Optional alerts:** the server can send a template message through the WhatsApp Cloud API to people who gave the `whatsapp` consent. Meta charges per template message in India outside the 24-hour customer service window ([pricing](https://developers.facebook.com/docs/whatsapp/pricing)), so it is **off by default** to keep the pilot at ₹0. Turn it on with `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` ([configuration](../operations/configuration.md)).
 
+## Reports and moderation
+
+Every ride, skill listing, place and place review in the app has a small **🚩 Report** link. A
+report has a reason (unsafe, scam or money request, fake, rude or offensive, wrong information,
+other) and optional details.
+
+| Rule | Value | Why |
+|---|---|---|
+| Automatic hiding | none | One angry person must not be able to take down someone's post |
+| Reports per person per thing | 1 | Repeats return `duplicate: true` and change nothing |
+| Reports per person per day | 10 | Reporting cannot be used to harass |
+| Own posts | cannot be reported | Avoids noise (adding a place is not "owning" it, so places can be) |
+| Who is told | nobody | The poster never learns who reported them |
+
+Staff see the queue on **Admin portal > Community**, grouped by target with the most-reported
+first. One decision closes every report about that target:
+
+- **Take down**: rides are cancelled with their seats, listings and places hidden, reviews deleted.
+- **Dismiss**: the reports were wrong; nothing changes.
+- **Mark handled**: you acted another way (for a person, suspend them from their page first).
+
+The same page shows the week's numbers and the newest rides, skills and places, with **Hide** for
+listings and places. Code: `apps/api/src/modules/reports`. Runbook:
+[operations/runbook.md](../operations/runbook.md#community-reports).
+
 ## Website contribution QR
 
 The landing page has a "Support KREDIT" section. When the repository variable `DONATION_UPI_ID` is set, the site build writes a UPI QR (`scripts/donation-qr.mjs`) and shows ₹51/₹101/₹251 buttons; otherwise it says "opening soon". It is worded as a voluntary contribution, not a charity donation (no 80G tax benefit), and it never appears inside the worker app.

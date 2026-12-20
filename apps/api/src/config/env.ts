@@ -73,6 +73,8 @@ const envSchema = z
       .optional(),
     /** Where the admin portal is served. Invite links point here and it is allowed by CORS. */
     ADMIN_PORTAL_URL: z.url().default('http://localhost:5174'),
+    /** Email for the first admin owner; see bootstrapFirstOwner. Remove once the owner exists. */
+    ADMIN_BOOTSTRAP_EMAIL: z.email().optional(),
     /** How long an admin sign-in lasts before the authenticator code is asked again. */
     STAFF_SESSION_HOURS: z.coerce.number().int().min(1).max(24).default(8),
 

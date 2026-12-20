@@ -2,6 +2,7 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { createContext } from './container.js';
 import { createPostgresDatabase } from './infrastructure/database/client.js';
+import { bootstrapFirstOwner } from './modules/staff/application/staff-auth.js';
 
 async function main() {
   const config = loadConfig();
@@ -13,8 +14,20 @@ async function main() {
 
   const log = (level: string) => (obj: object, msg?: string) =>
     console.log(JSON.stringify({ level, time: Date.now(), msg, ...obj }));
+  const ctx = createContext(config, database.db, {
+    logger: { info: log('info'), warn: log('warn') },
+  });
+  if (config.ADMIN_BOOTSTRAP_EMAIL) {
+    const invite = await bootstrapFirstOwner(ctx, config.ADMIN_BOOTSTRAP_EMAIL);
+    if (invite) {
+      log('warn')(
+        { email: invite.email, expiresAt: invite.expiresAt, url: invite.url },
+        'First admin owner invite: open this link once, then remove ADMIN_BOOTSTRAP_EMAIL',
+      );
+    }
+  }
   const app = await buildApp({
-    ctx: createContext(config, database.db, { logger: { info: log('info'), warn: log('warn') } }),
+    ctx,
     ping: database.ping,
     corsOrigins: [...config.CORS_ORIGINS, new URL(config.ADMIN_PORTAL_URL).origin],
     rateLimitPerMinute: config.RATE_LIMIT_PER_MINUTE,

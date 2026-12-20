@@ -27,3 +27,24 @@ export const sessions = pgTable(
     index('sessions_user_idx').on(t.userId),
   ],
 );
+
+/**
+ * One-time sign-in handoffs from the website to the Android app (PKCE, RFC 7636 style).
+ * The browser proves the phone or Google account and gets a short code; only the app that
+ * holds the matching verifier can redeem it. Rows live two minutes; the identity is encrypted.
+ */
+export const authHandoffs = pgTable(
+  'auth_handoffs',
+  {
+    id: uuid('id').primaryKey(),
+    codeHash: text('code_hash').notNull(),
+    codeChallenge: text('code_challenge').notNull(),
+    identityEnc: text('identity_enc').notNull(),
+    expiresAt: tstz('expires_at').notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('auth_handoffs_code_uq').on(t.codeHash),
+    index('auth_handoffs_expiry_idx').on(t.expiresAt),
+  ],
+);

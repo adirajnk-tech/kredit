@@ -1,7 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, staffAccounts } from '../../src/infrastructure/database/schema/index.js';
-import { createInvite } from '../../src/modules/staff/application/staff-auth.js';
+import {
+  bootstrapFirstOwner,
+  createInvite,
+} from '../../src/modules/staff/application/staff-auth.js';
 import { totp } from '../../src/modules/staff/domain/totp.js';
 import {
   makeCustomer,
@@ -248,4 +251,20 @@ describe('admin portal (staff accounts, separate from app users)', () => {
     if (res.status !== 200) throw new Error(JSON.stringify(res.body));
     return { token: res.body.token as string, http: client(t, res.body.token) };
   }
+
+  it('creates the first owner invite at start-up only while there is no owner', async () => {
+    const fresh = await createTestApp();
+    try {
+      const first = await bootstrapFirstOwner(fresh.ctx, 'Founder@Kredit.test');
+      expect(first?.url).toContain('/#/invite/');
+      const second = await bootstrapFirstOwner(fresh.ctx, 'founder@kredit.test');
+      // A restart issues a new link and the old one stops working.
+      expect((await client(fresh).get(`/admin/v1/invites/${first!.token}`)).status).toBe(404);
+      expect((await client(fresh).get(`/admin/v1/invites/${second!.token}`)).status).toBe(200);
+      await makeStaff(fresh, 'someone@kredit.test');
+      expect(await bootstrapFirstOwner(fresh.ctx, 'founder@kredit.test')).toBeNull();
+    } finally {
+      await fresh.close();
+    }
+  });
 });

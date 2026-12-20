@@ -66,4 +66,56 @@ describe('authentication and sessions', () => {
     expect(res.body.code).toBe('VALIDATION_FAILED');
     expect(res.body.details.issues.length).toBeGreaterThan(0);
   });
+
+  it('signs the app in through the website with a one-time PKCE code', async () => {
+    const { createHash, randomBytes } = await import('node:crypto');
+    const verifier = randomBytes(32).toString('base64url');
+    const challenge = createHash('sha256').update(verifier).digest('base64url');
+    const web = client(t);
+
+    const start = await web.post('/v1/auth/handoff', {
+      idToken: 'dev:+919811100001',
+      codeChallenge: challenge,
+    });
+    expect(start.status).toBe(200);
+    expect(start.body.expiresInSeconds).toBe(120);
+    expect(JSON.stringify(start.body)).not.toContain('9811100001');
+
+    // Another app that caught the link but lacks the verifier gets nothing, and the code is spent.
+    const stolen = await web.post('/v1/auth/handoff/redeem', {
+      code: start.body.code,
+      codeVerifier: randomBytes(32).toString('base64url'),
+    });
+    expect(stolen.status).toBe(400);
+    const replay = await web.post('/v1/auth/handoff/redeem', {
+      code: start.body.code,
+      codeVerifier: verifier,
+    });
+    expect(replay.status).toBe(401);
+
+    const again = await web.post('/v1/auth/handoff', {
+      idToken: 'dev:+919811100001',
+      codeChallenge: challenge,
+    });
+    const app = await web.post('/v1/auth/handoff/redeem', {
+      code: again.body.code,
+      codeVerifier: verifier,
+      device: { fingerprint: 'handoff-device-1', platform: 'android' },
+    });
+    expect(app.status).toBe(200);
+    expect(app.body.user.phone).toBe('+919811100001');
+    expect(app.body.refreshToken).toBeTruthy();
+
+    // Codes expire after two minutes.
+    const late = await web.post('/v1/auth/handoff', {
+      idToken: 'dev:+919811100001',
+      codeChallenge: challenge,
+    });
+    t.clock.advance(121_000);
+    const expired = await web.post('/v1/auth/handoff/redeem', {
+      code: late.body.code,
+      codeVerifier: verifier,
+    });
+    expect(expired.status).toBe(401);
+  });
 });

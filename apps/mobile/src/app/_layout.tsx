@@ -38,6 +38,8 @@ function Shell() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+        <Stack.Screen name="auth-bridge" options={{ title: 'Sign in to KREDIT' }} />
+        <Stack.Screen name="auth" options={{ headerShown: false }} />
         <Stack.Screen
           name="onboarding"
           options={{ title: 'About you', headerBackVisible: false }}

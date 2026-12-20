@@ -35,6 +35,12 @@ services:
         sync: false
       - key: CRON_SECRET
         generateValue: true
+      # Encrypts emergency contacts, staff 2FA secrets and sign-in handoffs. Never change it.
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      # The admin portal's own address (invite links and CORS).
+      - key: ADMIN_PORTAL_URL
+        sync: false
       # Plug in later (all optional): push notifications and photo uploads.
       - key: PUSH_ENABLED
         value: "false"

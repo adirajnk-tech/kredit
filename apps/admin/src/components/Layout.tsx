@@ -6,6 +6,7 @@ const NAV: { path: string; label: string; icon: string; permission: string }[] =
   { path: 'users', label: 'People', icon: '👥', permission: 'users.read' },
   { path: 'verifications', label: 'Verification', icon: '🪪', permission: 'verification.review' },
   { path: 'flags', label: 'Risk flags', icon: '🚩', permission: 'users.read' },
+  { path: 'community', label: 'Community', icon: '🤝', permission: 'users.read' },
   { path: 'disputes', label: 'Disputes', icon: '⚖️', permission: 'disputes.read' },
   { path: 'tickets', label: 'Support & data requests', icon: '💬', permission: 'tickets.read' },
   { path: 'team', label: 'Team', icon: '🔑', permission: 'team.manage' },

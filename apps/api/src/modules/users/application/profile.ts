@@ -254,6 +254,7 @@ export async function eraseUser(repos: Repositories, userId: string, now: Date) 
   await repos.workerProfiles.deleteForUser(userId);
   await repos.sessions.revokeAllForUser(userId, now);
   await repos.places.deleteReviewsBy(userId);
+  await repos.reports.clearDetailsBy(userId, now);
   await repos.skills.hideAllFor(userId, now);
   await repos.rides.cancelOpenFor(userId, now);
   await repos.users.anonymize(userId, now);

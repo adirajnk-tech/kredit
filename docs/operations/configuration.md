@@ -23,6 +23,7 @@ All settings are environment variables, validated at startup by [`config/env.ts`
 | `CRON_SECRET` | for cron | | ≥ 16 characters; required header value for `/internal/*` |
 | `DATA_ENCRYPTION_KEY` | ✔ in production | | ≥ 32 characters; encrypts admin 2FA secrets (AES-256-GCM). Keep it in the password manager. Losing it means every admin must be re-invited. |
 | `ADMIN_PORTAL_URL` | | `http://localhost:5174` | Where the admin portal runs; used in invite links and allowed by CORS |
+| `ADMIN_BOOTSTRAP_EMAIL` | | | Only for first set-up: while the portal has no owner, each start writes a one-time owner invite link to the server log. Remove it after you sign in. |
 | `STAFF_SESSION_HOURS` | | `8` | How long an admin sign-in lasts |
 | `RATE_LIMIT_PER_MINUTE` | | `120` | Per-IP request limit |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | | `10` | Per-IP limit on sign-in and refresh |
@@ -53,3 +54,13 @@ Everything below works without these keys, so the pilot can start at ₹0 and ad
 | Payment gateway (Razorpay) | Customer pays UPI directly and records the UTR | See [ADR 0004](../adr/0004-pilot-payments-upi-reference.md) and the roadmap |
 
 Generate secrets with `openssl rand -base64 48`.
+
+## App and website build variables
+
+Set these as GitHub repository **variables** (Settings → Secrets and variables → Actions → Variables). The website and APK workflows pass them to the build. None of them is a secret.
+
+| Variable | Used for |
+|---|---|
+| `KREDIT_API_URL` | The live API address. Without it the app runs in demo mode. Also used by the scheduled jobs. |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` | Real phone and Google sign-in (Firebase console → Project settings → Your apps → Web app). Without them the app uses test sign-in, which the production API refuses. |
+| `DONATION_UPI_ID`, `DONATION_NAME` | Optional "Support KREDIT" QR on the website |

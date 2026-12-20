@@ -1,6 +1,9 @@
 import type { CategoryRepository } from '../modules/catalog/application/ports.js';
 import type { EventRepository } from '../modules/events/application/ports.js';
-import type { SessionRepository } from '../modules/identity/application/ports.js';
+import type {
+  AuthHandoffRepository,
+  SessionRepository,
+} from '../modules/identity/application/ports.js';
 import type {
   MessageRepository,
   OfferRepository,
@@ -11,6 +14,10 @@ import type { CandidateFinder } from '../modules/matching/application/ports.js';
 import type { PaymentRepository } from '../modules/payments/application/ports.js';
 import type { PlaceRepository } from '../modules/places/application/ports.js';
 import type { RatingRepository } from '../modules/ratings/application/ports.js';
+import type {
+  CommunityAdminQueries,
+  ReportRepository,
+} from '../modules/reports/application/ports.js';
 import type { RideRepository } from '../modules/rides/application/ports.js';
 import type { SkillRepository } from '../modules/skills/application/ports.js';
 import type {
@@ -50,6 +57,7 @@ export interface Repositories {
   consents: ConsentRepository;
   contacts: ContactRepository;
   sessions: SessionRepository;
+  authHandoffs: AuthHandoffRepository;
   categories: CategoryRepository;
   tasks: TaskRepository;
   offers: OfferRepository;
@@ -74,6 +82,8 @@ export interface Repositories {
   rides: RideRepository;
   skills: SkillRepository;
   places: PlaceRepository;
+  reports: ReportRepository;
+  communityAdmin: CommunityAdminQueries;
 }
 
 /** Runs `work` inside one database transaction. Everything commits or nothing does. */
