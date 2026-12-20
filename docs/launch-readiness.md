@@ -19,8 +19,8 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 
 | | Item |
 |---|---|
-| ⬜ | Design system: colours, type, spacing, components, light and dark (app PR) |
-| ⬜ | Every screen has empty, loading, error and offline states |
+| ✅ | Design system: colours, type, spacing and components in `apps/mobile/src/design` (dark mode later) |
+| ✅ | Every screen has empty, loading and error states (offline queueing later) |
 | ⬜ | Worker screens usable by someone with low literacy: icons with words, big buttons, numbers over text |
 | ⬜ | Hindi, Konkani and Marathi copy reviewed by native speakers |
 | ⬜ | Five usability sessions with real workers in Panaji before launch |
@@ -34,8 +34,8 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 | ✅ | Migrations committed and checked against the schema in CI |
 | ✅ | Docker image, Render blueprint, scheduled jobs in GitHub Actions |
 | ✅ | External services behind ports with safe defaults (push, storage, sign-in) |
-| ⬜ | Expo app for Android and web, with demo mode (app PR) |
-| ⬜ | Landing page with download and open-web-app links (landing PR) |
+| ✅ | Expo app for Android, iOS and web, with demo mode ([apps/mobile](../apps/mobile/README.md)) |
+| ✅ | Landing page with download and open-web-app links; free website and APK builds in GitHub Actions |
 | 🔑 | Render and Supabase accounts, `DATABASE_URL`, `HASH_PEPPER` stored in a password manager |
 | 🔑 | Firebase project for phone OTP and Google sign-in |
 
@@ -93,7 +93,7 @@ The pilot goal is narrow: **prove that workers and customers in North Goa will u
 
 | | Item |
 |---|---|
-| ⬜ | Landing page explains Karma in 10 seconds, in English and Hindi |
-| ⬜ | Shareable public Karma card link for workers (the API already serves it) |
+| ✅ | Landing page explains Karma in 10 seconds (Hindi version still to do) |
+| ✅ | Shareable public Karma card in the app |
 | ⬜ | Seed through 2 or 3 villa managers and one housing society in Porvorim |
 | ⬜ | Referral: a worker's first paid job through an invite gives both sides a visible badge (no money) |

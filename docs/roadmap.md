@@ -8,11 +8,16 @@ Auth and sessions, profiles and worker profiles, consent and contacts, categorie
 
 Risk engine (impossible travel, mock location, far start, too-fast jobs, amount mismatch, new-account bursts, volume spikes) with risk tiers and automatic hold; nightly collusion-ring detection; matching v2 with confidence-aware quality, reliability and score breakdown; customer reputation shown to workers; community events with rotating QR check-in and capped Karma; push notification and photo upload plug-points.
 
-## Next: apps
+## Apps (this release)
 
-- Expo (React Native, TypeScript) app for Android and web from one codebase; iOS later.
-- Admin panel as web routes in the same app.
+Expo app for Android, iOS and web: sign-in, onboarding, hire and work modes, job lifecycle with codes, UPI payment, blind ratings, chat, Karma with explained ledger, Work Passport, public Karma card, events with rotating QR, admin flags and risk. Demo mode with sample data. Landing page. Free website (GitHub Pages) and Android APK builds (GitHub Actions).
+
+## Next
+
+- Firebase phone OTP in the app, then switch the website and APK to the live API.
+- Push notifications (`expo-notifications`) and task photos (`expo-image-picker`).
 - Shared API types package generated from `/docs/json`.
+- Hindi, Konkani and Marathi app copy.
 
 ## Pilot hardening
 

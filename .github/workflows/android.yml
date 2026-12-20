@@ -1,0 +1,65 @@
+name: Android APK
+
+# Builds an installable Android APK for free on GitHub's runners (no Play Store or Expo account
+# needed). Pull requests get the APK as a downloadable artifact; pushes to main publish it as the
+# latest GitHub release, which the landing page's "Download for Android" button points to.
+on:
+  pull_request:
+    paths: ["apps/mobile/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile --filter @kredit/mobile...
+      - name: Generate the native Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: "1"
+      - name: Build release APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.KREDIT_API_URL }}
+          NODE_ENV: production
+      - name: Name the APK
+        run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk kredit.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kredit-apk
+          path: kredit.apk
+          retention-days: 14
+      - name: Publish as the latest release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="app-${{ github.run_number }}"
+          gh release create "$TAG" kredit.apk \
+            --title "KREDIT Android ${TAG}" \
+            --notes "Install: download kredit.apk on your Android phone and allow installs from your browser. Signed with a pilot key, not from the Play Store." \
+            --latest
