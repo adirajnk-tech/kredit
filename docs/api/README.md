@@ -60,7 +60,14 @@ Stable `details.rule` values: `task_state`, `offer_closed`, `offer_limit`, `work
 | POST | `/v1/auth/sign-out` | yes | Revoke this session, or all with `everywhere: true` |
 | GET | `/v1/categories` | no | Service categories (4 languages) |
 | GET | `/v1/me` | yes | My account, worker profile and consents |
-| PATCH | `/v1/me` | yes | Update my profile |
+| PATCH | `/v1/me` | yes | Update my profile; send `birthYear` with `confirmAdult: true` once (18+ check) |
+| GET | `/v1/me/export` | yes | Download a JSON copy of all my data |
+| PUT | `/v1/me/emergency-contact` | yes | Set or clear my emergency contact (encrypted) |
+| POST | `/v1/me/sos` | yes | SOS: location to the safety team, emergency numbers back |
+| GET | `/v1/me/verification` | yes | My trust level, badges, checks, vouches |
+| POST | `/v1/me/verification/selfie` | yes | Send a live selfie (photo uploaded with purpose `verification`) |
+| POST | `/v1/me/verification/police` | yes | Send a police certificate photo |
+| POST/DELETE | `/v1/workers/:id/vouch` | yes | Vouch for a worker, or withdraw it |
 | DELETE | `/v1/me` | yes | Delete my account and personal data |
 | PUT | `/v1/me/worker-profile` | yes | Create or update my worker profile |
 | PUT | `/v1/me/availability` | yes | Go available or unavailable |
@@ -129,6 +136,9 @@ Design: [ADR 0009](../adr/0009-separate-admin-portal.md). Every mutation is audi
 | POST | `/admin/v1/users/:id/karma-freeze` · `/status` | users.moderate | Freeze Karma, suspend |
 | POST | `/admin/v1/users/:id/leader` | users.grant_leader | Make or remove a community leader |
 | POST | `/admin/v1/users/:id/karma-adjustments` | karma.adjust | Manual Karma correction (owners) |
+| GET | `/admin/v1/verifications` | verification.review | Selfie and police checks waiting |
+| POST | `/admin/v1/verifications/:id/review` | verification.review | Approve, or send back with a note |
+| GET/POST | `/admin/v1/users/:id/verifications` | users.read / verification.review | Level and checks; record an ID seen or a property visited in person |
 | GET | `/admin/v1/disputes` | disputes.read | Disputes queue |
 | POST | `/admin/v1/disputes/:id/resolve` | disputes.resolve | Resolve a dispute |
 | POST | `/admin/v1/events/:id/cancel` | users.moderate | Cancel a community event |

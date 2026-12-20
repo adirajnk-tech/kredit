@@ -8,7 +8,7 @@ Plumbers, cooks, cleaners, electricians and helpers do millions of jobs every da
 
 | | |
 |---|---|
-| **Status** | Pilot build: backend v0.3 (fraud engine, smarter matching, community events, support and DPDP requests), app for Android, iOS and web, landing page, and a separate invite-only admin portal |
+| **Status** | Pilot build: backend v0.4 (fraud engine, smarter matching, community events, support and DPDP requests, verification levels, SOS, scam warnings, 18+ check, data download), app for Android, iOS and web, landing page, and a separate invite-only admin portal |
 | **Try it** | Website and web app: `https://adirajnk-tech.github.io/kredit/` (demo mode until the live API is switched on) |
 | **Pilot** | North Goa (Panaji, Porvorim, Candolim, Calangute), plus a small Pune cohort |
 | **Cost to run** | ₹0 on free tiers (see [Deployment](docs/operations/deployment.md)) |
@@ -194,6 +194,10 @@ flowchart LR
 ```
 
 Each flag has a severity (low 1, medium 3, high 6). A collusion ring is a closed group of 3 to 8 accounts that mostly hire each other and swap roles; it is found with a union-find over the hiring graph. Nothing is decided by a black box: every flag names its rule and the record that caused it. [docs/product/fraud-and-risk.md](docs/product/fraud-and-risk.md) · [ADR 0008](docs/adr/0008-layered-fraud-defence.md)
+
+### Verification and safety
+
+New workers start straight away and can take 3 jobs; after that they need one check: a **live selfie**, an **ID seen in person** (we record that it was seen, never the number), a **police certificate**, or **3 vouches** from experienced workers who lose Karma if the person they vouched for is suspended. Badges show on the Karma card. Every active job has an **SOS** button (112, 108, 1091, a one-tap message to the person's emergency contact, and an urgent request to the safety team). Chat messages that ask for an advance fee or an OTP reach the reader with a warning and flag the sender. [docs/product/verification-and-safety.md](docs/product/verification-and-safety.md)
 
 ### Community events
 
@@ -503,9 +507,12 @@ Step-by-step guide, including secrets and the first admin account: [docs/operati
 
 ## 12. Security and privacy
 
-- **No Aadhaar, ever.** No identity numbers are collected.
+- **No Aadhaar, ever.** No identity numbers are collected; the server refuses Aadhaar, PAN and voter ID patterns even in staff notes.
+- **18+ only.** Birth year (year only) and a confirmation are required before posting or taking jobs.
+- **Your data, your copy.** Download everything as JSON, withdraw any consent in one tap, raise correction or erasure requests with a due date; accounts unused for 3 years are erased after a 30-day notice.
+- **Emergency contact encrypted** with AES-256-GCM; only its owner ever sees it.
 - **Contacts are never stored.** Uploaded numbers are normalised and turned into keyed hashes (HMAC-SHA-256 with a server secret); raw numbers are discarded. Withdrawing consent deletes the hashes immediately.
-- **Consent ledger** for terms, privacy, contacts and location, as the DPDP Act 2023 and DPDP Rules 2025 expect.
+- **Consent ledger** for terms, privacy, contacts, location and WhatsApp alerts, with a short notice in English, Hindi, Konkani and Marathi, as the DPDP Act 2023 and DPDP Rules 2025 expect.
 - **Account deletion** erases personal data and keeps only a pseudonymous id on ledgers so other people's histories stay correct (also required by Google Play and the App Store).
 - **Tokens.** 15-minute access tokens; refresh tokens are stored hashed, rotate on every use, and a reused token revokes the whole session family.
 - **Abuse limits.** Global and stricter sign-in rate limits, 5 wrong job codes lock the task, helmet security headers, logs redact tokens.

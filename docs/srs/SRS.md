@@ -140,6 +140,11 @@ Priority: **M** = must, **S** = should, **C** = could. Status ✅ = implemented 
 | FR-USR-06 | With contacts consent, a user shall upload up to 5,000 phone numbers; the system shall store only keyed hashes of valid Indian mobile numbers. | M | ✅ |
 | FR-USR-07 | Withdrawing contacts consent shall delete the stored hashes immediately. | M | ✅ |
 | FR-USR-08 | A user shall delete their account; the system shall erase personal data, revoke sessions and keep a pseudonymous id on ledgers. | M | ✅ |
+| FR-USR-09 | A user shall give a birth year and confirm they are 18 or older before posting a job, creating a worker profile or accepting an offer. | M | ✅ |
+| FR-USR-10 | A user shall download a JSON copy of all data KREDIT holds about them. | M | ✅ |
+| FR-USR-11 | A user shall save one emergency contact; the number shall be encrypted at rest and shown only to that user. | M | ✅ |
+| FR-USR-12 | Accounts unused for three years shall be warned, then erased 30 days later unless the person signs in. | S | ✅ |
+| FR-USR-13 | WhatsApp alerts shall be a separate, optional consent. | S | ✅ |
 
 ### 3.3 Catalog (`catalog` module)
 
@@ -219,6 +224,13 @@ Priority: **M** = must, **S** = should, **C** = could. Status ✅ = implemented 
 | FR-ADM-10 | The admin dashboard shall show active workers and hosts, paid jobs, money recorded, repeat hire rate, open flags, disputes and tickets. | S | ✅ |
 | FR-SUP-01 | A user shall raise help, safety, grievance and DPDP data requests in the app; each gets a reference and a due date (safety 1 day, help 3 days, grievance and data requests 30 days). | M | ✅ |
 | FR-SUP-02 | Staff shall log WhatsApp, phone and email requests in the same queue, reply, add internal notes the user never sees, and resolve. | M | ✅ |
+| FR-SAF-01 | A party to an active job, or any user from Me, shall press SOS; the system shall record the location, open a safety request due in 15 minutes (repeat presses within 30 minutes join the same request) and return emergency numbers (112, 108, 1091) and a ready message for the emergency contact. | M | ✅ |
+| FR-SAF-02 | Chat messages that ask for an advance fee, deposit, OTP or PIN shall be delivered with a warning for the reader, and the sender shall get a `scam_language` flag. | M | ✅ |
+| FR-VER-01 | A worker without any verification shall be able to take 3 jobs; the fourth acceptance shall be refused with `verification_required`. | M | ✅ |
+| FR-VER-02 | A worker shall send a live selfie or a police verification certificate photo; staff shall approve it, or send it back with a reason the worker sees. | M | ✅ |
+| FR-VER-03 | Staff shall record that they saw a government ID (or visited a host property) in person; the system shall refuse notes that contain an Aadhaar, PAN or voter ID number. | M | ✅ |
+| FR-VER-04 | A worker with at least 100 Karma and 3 paid jobs shall vouch for up to 5 others (not themselves, not accounts on their own phone); three vouches count as a verification; if a vouched worker is suspended each voucher loses 15 Karma. | S | ✅ |
+| FR-VER-05 | Verification badges shall show on the public Karma card and in suggested workers. | S | ✅ |
 
 ### 3.9 Fraud and risk (`trust-safety` module, release 0.2)
 
@@ -321,7 +333,7 @@ The logical model, all tables and retention rules are in [data-model.md](../arch
 
 ## 8. Out of scope for release 0.2
 
-Gateway payments and payouts, realtime chat, selfie or face verification, bank or NBFC data sharing, gated-community Trust API, subscriptions, ride sharing. See [roadmap](../roadmap.md).
+Gateway payments and payouts, realtime chat, automated face matching, bank or NBFC data sharing, gated-community Trust API, subscriptions, ride sharing. See [roadmap](../roadmap.md).
 
 ---
 
@@ -339,6 +351,7 @@ Gateway payments and payouts, realtime chat, selfie or face verification, bank o
 | FR-RSK | `modules/trust-safety` | `trust-safety/domain/risk.test.ts`, `risk-and-events.test.ts` |
 | FR-EVT | `modules/events` | `events/domain/event.test.ts`, `risk-and-events.test.ts` |
 | FR-NTF, FR-UPL | `modules/notifications`, `modules/uploads` | `risk-and-events.test.ts` |
+| FR-USR-09..13, FR-SAF, FR-VER | `modules/users` (privacy), `modules/trust-safety` (safety, scam detector), `modules/verification` | `privacy-verification-safety.test.ts`, `scam-detector.test.ts`, `verification.test.ts` |
 | FR-SYS | `modules/system`, `app.ts` | `trust-and-safety.test.ts` (system endpoints) |
 
 ---

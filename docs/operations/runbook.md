@@ -19,6 +19,25 @@
 | A worker reports wrong Karma | Look at `GET /v1/me/karma` events or `karma_events` rows for the user | Correct from the admin portal: person > Correct Karma (owners, audited) |
 | Suspected fake jobs | Admin portal > Risk flags | Freeze Karma, review, suspend if needed |
 
+## SOS alert
+
+A `safety` request with the subject **SOS alert** is due 15 minutes after it opens. The person
+already has 112 and their emergency contact on screen.
+
+1. Open it in the admin portal (Support and data requests, sorted by due time). The first message
+   has a Google Maps link and the job id.
+2. Call the person on WhatsApp or phone (unmask the number with the reason "SOS"). If they do not
+   answer twice, call 112 with the location.
+3. If a job was involved, freeze the other person's Karma and suspend if there is any sign of harm.
+4. Write what happened as an internal note, then resolve.
+
+## Verification queue
+
+Admin portal > Verification. Approve a selfie only if the face is clear and live (not a photo of
+a photo) and matches the profile photo. For a police certificate check the name and that it is
+from Goa Police. To send one back, write a kind, specific reason: the worker sees it.
+Never type an ID number anywhere: the server refuses it.
+
 ## Logs
 
 Structured JSON from Pino in the Render log stream. Every line has `reqId`; errors returned to clients carry the same `requestId`. Authorization and cron headers are redacted.
