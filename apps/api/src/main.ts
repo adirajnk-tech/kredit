@@ -1,0 +1,42 @@
+import { buildApp } from './app.js';
+import { loadConfig } from './config/env.js';
+import { createContext } from './container.js';
+import { createPostgresDatabase } from './infrastructure/database/client.js';
+
+async function main() {
+  const config = loadConfig();
+  const database = createPostgresDatabase({
+    url: config.DATABASE_URL,
+    ssl: config.DATABASE_SSL,
+    poolMax: config.DATABASE_POOL_MAX,
+  });
+
+  const app = await buildApp({
+    ctx: createContext(config, database.db),
+    ping: database.ping,
+    corsOrigins: config.CORS_ORIGINS,
+    rateLimitPerMinute: config.RATE_LIMIT_PER_MINUTE,
+    cronSecret: config.CRON_SECRET,
+    logger: {
+      level: config.LOG_LEVEL,
+      redact: ['req.headers.authorization', 'req.headers["x-cron-secret"]'],
+      ...(config.NODE_ENV === 'development' ? { transport: { target: 'pino-pretty' } } : {}),
+    },
+  });
+
+  const shutdown = async (signal: string) => {
+    app.log.info({ signal }, 'Shutting down');
+    await app.close();
+    await database.close();
+    process.exit(0);
+  };
+  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+  process.once('SIGINT', () => void shutdown('SIGINT'));
+
+  await app.listen({ host: config.HOST, port: config.PORT });
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
